@@ -1,5 +1,6 @@
 node_modules
 dist
+dist-natif
 .env*
 !.env.example
 *.log
@@ -15,3 +16,10 @@ public/models/
 
 # Sorties de playwright-cli (instantanés, captures, journaux) : jamais commitées (#593)
 .playwright-cli/
+
+# Clés de signature des applications iOS et Android : jamais dans le dépôt (#767)
+*.jks
+*.keystore
+*.p8
+*.p12
+*.mobileprovision

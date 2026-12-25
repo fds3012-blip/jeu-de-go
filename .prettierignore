@@ -1,4 +1,7 @@
 dist
+dist-natif
+ios
+android
 coverage
 playwright-report
 test-results

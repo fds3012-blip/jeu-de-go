@@ -18,6 +18,7 @@ export function modelUrls(): string[] {
 
 /** Vrai si le réseau KataGo est déjà dans le cache du navigateur (Cache API) : le charger ne télécharge rien. */
 export async function reseauEnCache(): Promise<boolean> {
+  if (import.meta.env.MODE === 'natif') return true; // #767 : le réseau est livré dans l'app
   try {
     if (typeof caches === 'undefined') return false;
     const cache = await caches.open(CACHE_NAME);

@@ -58,6 +58,9 @@ export function lienChrome(adresse: string): string {
 /** Contexte de ce navigateur (lecture de `navigator`). */
 export function contexteActuel(): ContexteNavigateur {
   if (typeof navigator === 'undefined') return { os: 'autre', integre: false, appIos: false };
+  // Applications iOS et Android (#767) : Google refuse les WebView, et Apple exigerait alors sa propre connexion
+  // (règle 4.8). Seul le code par e-mail est montré, sans l'aide « ouvre dans Chrome ».
+  if (import.meta.env.MODE === 'natif') return { os: 'autre', integre: false, appIos: true };
   const nav = navigator as Navigator & { standalone?: boolean };
   const installee = nav.standalone === true || (typeof window !== 'undefined' && window.matchMedia?.('(display-mode: standalone)').matches === true);
   return contexteNavigateur({ userAgent: nav.userAgent, platform: nav.platform, maxTouchPoints: nav.maxTouchPoints, installee });
