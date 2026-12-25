@@ -558,6 +558,13 @@ export const frEcrans = {
   'coach.atari': "Atari en {point} : ton groupe n’a plus qu’une liberté (un point libre à côté). Sans réponse, il peut être pris.",
   'coach.unOeil': "Ton groupe en {point} n’a qu’un œil (un trou fermé par tes pierres). Il en faut deux pour vivre : il est en danger.",
   'coach.priseRatee': { one: "Au coup d’avant, tu pouvais prendre une pierre en {point} : elle n’avait plus qu’une liberté.", other: "Au coup d’avant, tu pouvais prendre {n} pierres en {point} : elles n’avaient plus qu’une liberté." },
+  // Bons coups fêtés en partie (#737) : le mot sur le goban, puis la phrase de Mochi.
+  'bonCoup.mot.double': 'Double atari !',
+  'bonCoup.mot.sauve': 'Sauvé !',
+  'bonCoup.mot.prise': 'Belle prise !',
+  'bonCoup.double': 'Double atari ! {nom} ne peut pas sauver ses {n} groupes à la fois.',
+  'bonCoup.priseSauve': { one: 'Bien vu ! Tu prends {n} pierre et ton groupe sort de l’atari.', other: 'Bien vu ! Tu prends {n} pierres et ton groupe sort de l’atari.' },
+  'bonCoup.sauvetage': 'Bien vu ! Ton groupe sort de l’atari : il a maintenant {n} libertés.',
   'coach.zoneLibre': 'Le coin {ou} est encore tout vide. Une pierre là-bas peut y prendre beaucoup de place.',
   'coach.couper': 'Couper le coach',
   'coach.coupe': 'D’accord, je me tais. Tu peux me rallumer dans « Plus ».',

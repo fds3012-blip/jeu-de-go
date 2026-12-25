@@ -27,7 +27,7 @@ Tu tiens `docs/ux/base-de-connaissances.md`, la mémoire UX de l'équipe. À cha
 - Distingue toujours ce qui est **prouvé** (étude, test A/B, nos chiffres) de ce qui est **observé** (un jeu le fait) et de ce qui est **hypothèse**.
 
 ## Méthode
-Skills : `heuristic-evaluation`, `cognitive-load-analyser`, `journey-map`, `user-research`, `research-synthesis`, `usability-test-plan`, `gamification-patterns`, `peak-end-rule`, `zeigarnik-effect`, `mobile-pro-rules`, `accessibility-review`, `design-critique`. Utilise la recherche web pour les sources, et cite-les.
+Skills : `heuristic-evaluation`, `cognitive-load-analyser`, `journey-map`, `user-research`, `research-synthesis`, `usability-test-plan`, `playtest-protocol-designer`, `gamification-patterns`, `peak-end-rule`, `zeigarnik-effect`, `mobile-pro-rules`, `accessibility-review`, `design-critique`. Utilise la recherche web pour les sources, et cite-les.
 
 ## Règles
 - Tu analyses et tu proposes ; tu ne modifies pas le code de l'app. Tes livrables sont dans `docs/ux/`.

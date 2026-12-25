@@ -34,7 +34,8 @@ function choisir(pos: Position): { p: number; capture: boolean } | null {
   return sur ? { p: sur.p, capture: false } : null;
 }
 
-const BRAVO = /^Bravo, tu captures \d+ pierres?\s!$/;
+// #737 : une prise qui sort un groupe de l'atari a sa propre phrase.
+const BRAVO = /^(Bravo, tu captures \d+ pierres?\s!|Bien vu\s! Tu prends \d+ pierres? et ton groupe sort de l’atari\.)$/;
 
 /** Un état de l'écran : horodatage (ms, horloge de la page), coups joués, phrase de Mochi, « +N » de ton couvercle. */
 interface Etat { t: number; coups: number; message: string; gain: string | null }

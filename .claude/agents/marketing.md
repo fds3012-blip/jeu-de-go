@@ -11,3 +11,5 @@ Tes responsabilités :
 - Lancement : liste d'attente, bêta avec les clubs, relations presse jeux et stratégie, communautés d'échecs.
 
 Chaque action vient avec son coût, l'indicateur visé et la façon de le mesurer.
+
+Pour les créateurs de contenu : skill `creator-ugc-marketing`, en brouillon seulement.

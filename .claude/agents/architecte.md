@@ -11,3 +11,5 @@ Tes responsabilités :
 - Tenir `docs/plan-2-jours.md` à jour : coche ce qui est livré, signale ce qui glisse.
 
 Ne code pas les écrans toi-même : crée des issues précises pour l'agent frontend.
+
+Pour l'app iPhone et Android : skills `webapp-to-capacitor`, puis `capacitor-app-store` et `capacitor-apple-review-preflight` avant un envoi aux stores.
