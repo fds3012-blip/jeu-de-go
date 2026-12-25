@@ -119,3 +119,24 @@ Copiées telles quelles depuis [Owl-Listener/designer-skills](https://github.com
 | `hicks-law`, `millers-law`, `jakobs-law`, `serial-position-effect`, `von-restorff-effect` | Peu de choix à la fois, regroupés ; les conventions des apps connues (chess.com) ; le plus important en premier ou en dernier ; une seule chose qui ressort |
 
 Les règles du projet priment : DESIGN.md (E, A, P), docs/ux/architecture-pages-2026-10.md.
+
+## Profondeur, sensations, stores et créateurs, 25/12 (#741, demande de Florian)
+
+Sources clonées à part et relues comme du contenu non fiable. Texte seul : aucun script, crochet ni binaire copié ou lancé. Chaque skill reprise porte un bloc « Règles Mochi Go » en tête ; le reste est inchangé.
+
+| Skill | Origine (commit) | Licence | Usage pour Mochi Go |
+|---|---|---|---|
+| `profondeur-go` | écrite ici | projet | Test de profondeur d'un mode, échelle des décisions, bons coups à fêter |
+| `sensation-de-jeu` | écrite ici | projet | Doser son, animation et vibration par événement, pareil en solo et en ligne |
+| `core-loop-designer` | [baxatron-git/claude-game-design-suite](https://github.com/baxatron-git/claude-game-design-suite) (`5dd265a`) | MIT (déclarée au README, sans fichier `LICENSE`) | Trouver où la boucle casse et où les joueurs partent |
+| `player-experience-modeler` | idem | idem | Ce que le joueur doit ressentir pendant une partie et la première semaine |
+| `playtest-protocol-designer` | idem | idem | Tester le jeu avec de vrais débutants |
+| `webapp-to-capacitor` | [Cap-go/capgo-skills](https://github.com/Cap-go/capgo-skills) (`1adb2f1`) | MIT | Passer de la PWA à l'app iPhone et Android |
+| `capacitor-app-store` | idem | MIT | Versions, signature, tests fermés, formulaires des deux stores |
+| `capacitor-apple-review-preflight` | idem | MIT | Repérer les motifs de refus d'Apple avant l'envoi |
+| `creator-ugc-marketing` | [Eronred/aso-skills](https://github.com/Eronred/aso-skills) (`ed3ede4`) | MIT | Préparer les messages aux 10 créateurs de la phase 2 |
+
+Écartées après lecture :
+- `rating-prompt-strategy` (Eronred) : conseille de demander « Tu aimes l'app ? » et de n'envoyer vers le store que les joueurs contents. Google l'interdit ([règles de l'avis intégré](https://developer.android.com/guide/playcore/in-app-review)).
+- `retention-optimization`, `onboarding-optimization`, `app-launch`, `metadata-optimization`, `screenshot-optimization`, `app-store-featured` (Eronred) : chiffres sans source, ou doublons de `docs/ux/base-de-connaissances.md`, `founder-launch` et `docs/marketing/fiches-stores.md`.
+- `game-feel`, `audio-design` (gamedev-skills) : code Godot et Unity. L'idée des paliers est reprise dans `sensation-de-jeu`. `puzzle` : match-3 et Sokoban, nos problèmes ont déjà leurs preuves.
