@@ -1,6 +1,6 @@
 // Coach Mochi (#470), côté écran : budget de 3 bulles, écart, priorité, phrases et réglage.
 import { describe, expect, it } from 'vitest';
-import { BULLES_PAR_PARTIE, calqueCoach, choisirMoment, cleMoment, ECART_MIN, etatCoachInitial, noterMoment, phraseCoach, proprietesBulle, type EntreeCoach, type MomentCoach } from './coach';
+import { BULLES_PAR_PARTIE, calqueCoach, choisirMoment, cleMoment, ECART_MIN, etatCoachInitial, noterMoment, phraseCoach, PRISES_PAR_PARTIE, proprietesBulle, type EntreeCoach, type MomentCoach } from './coach';
 import { coachActif, DEFAULTS, lireSettings, PARTIES_AVEC_COACH } from './settings';
 import { fromLabel } from '../go/coords';
 import { fromRows } from '../go/position';
@@ -56,11 +56,36 @@ describe('choisirMoment', () => {
   it('ne redit pas le même groupe', () => {
     const m = choisirMoment(priseSeule, etatCoachInitial())!;
     const etat = noterMoment(etatCoachInitial(), m, 10);
-    expect(etat).toEqual({ bulles: 1, derniereA: 10, deja: [cleMoment(m)] });
+    expect(etat).toEqual({ bulles: 1, derniereA: 10, deja: [cleMoment(m)], prises: 0 });
     expect(choisirMoment({ ...priseSeule, len: 20 }, etat)).toBeNull();
   });
   it('ne parle que quand c’est au joueur de jouer', () => {
     expect(choisirMoment({ ...priseSeule, apresIa: apresToi }, etatCoachInitial())).toBeNull();
+  });
+});
+
+describe('prise possible, pendant les premières parties (#764)', () => {
+  const debut: EntreeCoach = { ...priseSeule, debut: true };
+  const E5 = fromLabel('E5', 9);
+  it('la signale avant de parler du coup raté, sans donner le point', () => {
+    const m = choisirMoment(debut, etatCoachInitial())!;
+    expect(m).toEqual({ type: 'prise-possible', pierres: [E5] });
+    expect(calqueCoach(m, debut.apresIa)).toEqual({ zone: [E5], point: null });
+    expect(phraseCoach(m, 9, 'fr')).not.toMatch(/[A-J][1-9]/);
+  });
+  it('une fois par groupe ; ensuite la prise ratée donne le point', () => {
+    const etat = noterMoment(etatCoachInitial(), choisirMoment(debut, etatCoachInitial())!, 10);
+    expect(etat).toMatchObject({ bulles: 0, derniereA: null, prises: 1 });
+    expect(choisirMoment({ ...debut, len: 12 }, etat)?.type).toBe('prise-ratee');
+  });
+  it('passe après l’atari, mais ne dépend ni du budget ni de l’écart des bulles', () => {
+    expect(choisirMoment({ ...atariEtPrise, debut: true }, etatCoachInitial())?.type).toBe('atari');
+    expect(choisirMoment(debut, { ...etatCoachInitial(), bulles: BULLES_PAR_PARTIE, derniereA: debut.len - 2 })?.type).toBe('prise-possible');
+  });
+  it('3 fois au plus, et jamais après les premières parties', () => {
+    const plein = { ...etatCoachInitial(), bulles: BULLES_PAR_PARTIE };
+    expect(choisirMoment(debut, { ...plein, prises: PRISES_PAR_PARTIE })).toBeNull();
+    expect(choisirMoment(priseSeule, plein)).toBeNull();
   });
 });
 

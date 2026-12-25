@@ -349,13 +349,13 @@ export function Game({ size, komi, confirmTouch, onExit, opponent: ai, intro, on
         // Coach (#470) : seulement quand Mochi n'a rien d'autre à dire (pas de prise, d'alerte, de passe ni de frontières).
         const parleCoach = coachRef.current && !cap && !alerte && !continue_ && !c && !ouvertesVues;
         const moment = parleCoach && history.length >= 2
-          ? choisirMoment({ avantToi: history[history.length - 2], apresToi: pos, apresIa: r, moi: 1, len: history.length + 1 }, coachEtat.current) : null;
+          ? choisirMoment({ avantToi: history[history.length - 2], apresToi: pos, apresIa: r, moi: 1, len: history.length + 1, debut: accommodant }, coachEtat.current) : null;
         if (moment) {
           coachEtat.current = noterMoment(coachEtat.current, moment, history.length + 1);
           const phrase = phraseCoach(moment, size);
           setCoachVu({ len: history.length + 1, moment, phrase });
           setMsg(phrase);
-          track(EVENTS.coachBulle, proprietesBulle(moment, { numero: coachEtat.current.bulles, coup: history.length, taille: size, adversaire: ai.id }));
+          track(EVENTS.coachBulle, proprietesBulle(moment, { numero: moment.type === 'prise-possible' ? coachEtat.current.prises : coachEtat.current.bulles, coup: history.length, taille: size, adversaire: ai.id }));
           return;
         }
         setMsg(cap ? tr('partie.ordiCapture', { nom: ai.nom, n: cap, point: toLabel(m, size) }) : alerte ?? continue_ ?? c ?? `${tr('partie.ordiJoue', { nom: ai.nom, point: toLabel(m, size) })}${rappel}`);

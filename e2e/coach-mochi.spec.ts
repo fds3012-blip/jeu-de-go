@@ -30,10 +30,19 @@ async function coup(page: Page, label: string, reponse: string) {
   await expect(page.getByRole('toolbar').getByRole('button', { name: 'Passer', exact: true })).toBeEnabled();
 }
 
-async function jusquALaPriseRatee(page: Page) {
+const POSSIBLE = /Une pierre blanche n.a plus qu.une liberté.*vois-tu où/;
+
+/** `debut` : une des 3 premières parties, Mochi signale la prise de E5 dès qu'elle est possible (#764). */
+async function jusquALaPriseRatee(page: Page, debut = false) {
   for (const [noir, blanc] of [['D5', 'E5'], ['F5', 'J9'], ['E6', 'J8']]) {
     await coup(page, noir, blanc);
-    await expect(bulle(page)).toHaveCount(0); // rien de sûr à dire : Mochi se tait
+    if (debut && noir === 'E6') {
+      await expect(bulle(page)).toHaveText(POSSIBLE);
+      // Les pierres sont montrées, pas le point : au joueur de le trouver.
+      const calque = page.locator('.partie-plateau .calque-conseil');
+      await expect(calque).toHaveAttribute('data-conseil', 'E5');
+      await expect(calque).not.toHaveAttribute('data-point');
+    } else await expect(bulle(page)).toHaveCount(0); // rien de sûr à dire : Mochi se tait
   }
   await coup(page, 'A9', 'J7');
 }
@@ -44,7 +53,7 @@ test('prise ratée : une bulle sous le plateau, vraie, avec le point montré ; e
   const erreurs: string[] = [];
   page.on('pageerror', e => erreurs.push(e.message));
   await preparer(page);
-  await jusquALaPriseRatee(page);
+  await jusquALaPriseRatee(page, true);
 
   await expect(bulle(page)).toHaveText(PHRASE);
   await expect(bulle(page).locator('p')).toHaveAttribute('aria-live', 'polite');
@@ -79,7 +88,7 @@ test('prise ratée : une bulle sous le plateau, vraie, avec le point montré ; e
 
 test('couper le coach depuis sa bulle, puis le rallumer dans « Plus » ; le réglage est gardé', async ({ page }) => {
   await preparer(page);
-  await jusquALaPriseRatee(page);
+  await jusquALaPriseRatee(page, true);
   await expect(bulle(page)).toHaveText(PHRASE);
   await bulle(page).getByRole('button', { name: 'Couper le coach' }).click();
   await expect(bulle(page)).toHaveCount(0);
