@@ -21,12 +21,15 @@ export interface Palier { indulgent?: boolean; retenue?: number; playouts?: numb
  * lâche du lest, comme Pomme (`retenue`, en points de plus). Mesures : docs/game-design/paliers-caillou.md.
  */
 export const RETENUES_CAILLOU: readonly number[] = [0, 10, 20, 30];
+/** Bambou (#765) : même règle ; à retenue égale, il reste plus dur que Caillou. Sans elle, ce même joueur perd tout le plateau à chaque partie. */
+export const RETENUES_BAMBOU: readonly number[] = [5, 10, 20, 30];
 
 /** Réglages de l'adversaire selon tes victoires contre lui. Vide : sa force de l'échelle. */
 export function palier(id: string, victoires = 0): Palier {
   if (id === 'caillou') {
     return victoires < RETENUES_CAILLOU.length ? { indulgent: true, retenue: RETENUES_CAILLOU[victoires], playouts: 250, hasard: 0.3, prisesDAbord: true } : {};
   }
+  if (id === 'bambou') return victoires < RETENUES_BAMBOU.length ? { indulgent: true, retenue: RETENUES_BAMBOU[victoires] } : {};
   return pommeIndulgente(id, victoires) ? { indulgent: true } : {};
 }
 

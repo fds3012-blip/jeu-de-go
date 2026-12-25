@@ -18,6 +18,7 @@ import { coupDeFermeture, frontieresOuvertes, partieAvancee } from '../go/fronti
 import type { Demande, Reponse, Tache } from './simple.worker';
 import { KataGoClient, type KataGoInfo } from './katago/client';
 import { choisirCoup } from './katago/choose';
+import { coupDoux } from './katago/doux';
 import { rng } from './sim';
 import { CACHE_NAME, MODEL_SHA256, MODEL_SHA256_DECOMPRESSE, type Backend } from './katago/loader';
 import { DELAI_PRECHARGEMENT_MS, decisionPrechargement, ecrireMemo, lireMemo, MEMO_BACKEND_KEY, type DecisionPrechargement, type InfoConnexion } from './katago/prechargement';
@@ -442,7 +443,8 @@ export async function bestMoveExplique(pos: Position, niveau: OpponentId | Oppon
       // Graine fixée (tests) : tirage reproductible. Sinon, vrai hasard.
       // La graine est mélangée : xorshift démarre mal sur les petites graines (premiers tirages proches de 0).
       const rand = opts.seed !== undefined ? rng(Math.imul(opts.seed ^ 0x9e3779b9, 0x85ebca6b)) : Math.random;
-      coup = apresAnalyse(pos, lvl, opts, a, choisirCoup(a, pos, { hasard: lvl.hasard, katago: lvl.katago }, rand));
+      const doux = opts.indulgent ? coupDoux(a, pos, opts.retenue ?? 0, rand) : null;
+      coup = apresAnalyse(pos, lvl, opts, a, doux ?? choisirCoup(a, pos, { hasard: lvl.hasard, katago: lvl.katago }, rand));
     } catch (e) {
       coup = null;
       if (!warned) { warned = true; console.warn('KataGo indisponible, repli sur le moteur simple :', e instanceof Error ? e.message : e); }
