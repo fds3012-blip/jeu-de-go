@@ -145,7 +145,7 @@ export const en = {
   'guidee.rejouer': 'Play Mochi again',
 
   'adv.pomme.phrase': 'She’s learning, just like you.',
-  'adv.pomme.description': 'Plays a bit at random. Perfect for your first game.',
+  'adv.pomme.description': 'Goes easier when she’s ahead, until your third win.',
   'adv.caillou.phrase': 'He captures anything left lying around.',
   'adv.caillou.description': 'Captures whenever you let him. Keep your stones safe.',
   'adv.bambou.phrase': 'He bends, but never breaks.',

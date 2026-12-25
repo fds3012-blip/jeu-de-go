@@ -17,6 +17,7 @@ import { readLocal, useProfil } from './hooks';
 import { SERIE_KEY, numeroDuJour, type Serie } from './goDuJour';
 import { avancementDuJour } from './jalonsSerie';
 import { PARTIES_KEY, type Parties } from './home';
+import { pommeIndulgente } from '../engine/indulgence';
 import { OPPONENTS, prechargerApresPartie, prechargerPourAdversaire, preloadKataGo } from '../engine';
 import { DELAI_PRECHARGEMENT_MS } from '../engine/katago/prechargement';
 import { usePreparationIA } from './progressionKataGo';
@@ -95,6 +96,7 @@ interface Props {
   /** Barre d'avantage contre l'ordi ; cachée pendant la toute première partie (#160, voir equilibrage.ts). */
   avantage?: boolean;
   /** L'ordi passe quand tu passes, frontières fermées (#185, 3 premières parties, voir equilibrage.ts). */ accommodant?: boolean;
+  /** Tes victoires contre cet adversaire (#744 : Pomme s'ajuste à toi jusqu'à la 3e, voir `pommeIndulgente`). */ victoires?: number;
   /**
    * Partie guidée (#79) : l'ordi est Mochi, dont la force part du cran `depart` et se règle tous les 10 coups
    * (src/engine/guidee.ts). `onCran` reçoit chaque nouveau cran, pour que la partie suivante reparte de là.
@@ -121,7 +123,7 @@ interface Props {
   garder?: (partie: { sgf: string; coups: number } | null) => void;
 }
 
-export function Game({ size, komi, confirmTouch, onExit, opponent: ai, intro, onResult, onRestart, fin, aiKomi = komi, portrait, celebrer = true, aide = true, avantage = true, accommodant = false, guidee, onImporter, retour, reglages, coach, comptageSur = false, regles = 'japanese', handicap = 0, reprise: partieReprise, garder }: Props) {
+export function Game({ size, komi, confirmTouch, onExit, opponent: ai, intro, onResult, onRestart, fin, aiKomi = komi, portrait, celebrer = true, aide = true, avantage = true, accommodant = false, victoires, guidee, onImporter, retour, reglages, coach, comptageSur = false, regles = 'japanese', handicap = 0, reprise: partieReprise, garder }: Props) {
   // #365 : coordonnées et marque du dernier coup, selon les Réglages.
   const prefs = usePreferences();
   // #528 : position de départ, pierres de handicap comprises (Blanc commence alors).
@@ -301,7 +303,7 @@ export function Game({ size, komi, confirmTouch, onExit, opponent: ai, intro, on
     // Passes du joueur (Noir) depuis le début : en partie accommodante, l'ordi passe dès la deuxième (#235).
     const passesJoueur = history.filter((h, i) => i > 0 && h.lastMove === -1 && h.toPlay === 2).length;
     // #474 : moteur en échec (exception, Worker tombé) : coup de secours, la partie ne reste jamais bloquée.
-    bestMoveExplique(pos, guidee ? niveauGuide(force.current.cran) : ai.id, { komi: aiKomiMoteur, accommodant, passesJoueur, ...(reglesIa ? { rules: reglesIa } : {}) })
+    bestMoveExplique(pos, guidee ? niveauGuide(force.current.cran) : ai.id, { komi: aiKomiMoteur, accommodant, passesJoueur, indulgent: !guidee && pommeIndulgente(ai.id, victoires), ...(reglesIa ? { rules: reglesIa } : {}) })
       .catch((e: unknown) => coupDeSecours(pos, e)).then(async ({ move: m, raison, ...coup }) => {
       const wait = cible - (Date.now() - t0);
       if (wait > 0) await new Promise(r => setTimeout(r, wait));
