@@ -1,181 +1,182 @@
 import { expect, test, type Page } from '@playwright/test';
-import { SCENARIO } from '../src/content/decouverte';
-import { attendrePierre, jouer, ouvrirAvecMochi, pierres, plateau } from './plateau';
-import { avancerJusqua, faireMoment, ouvrirDepuisApprendre, surMoment } from './decouverte';
+import { attendrePierre, fantome, jouer, ouvrirAvecMochi, pierres, plateau, point } from './plateau';
+import { COUPS_JOUEUR, aToi, coupJoueur, finirPartie, garder, jouerCoups, ouvrirDepuisApprendre } from './decouverte';
 
-// #524 : partie guidée de découverte. Parcours complet depuis Apprendre, avec de bons et de mauvais coups (Mochi
-// explique, le joueur rejoue, rien ne bloque), reprise après un rechargement, et fin qui ramène à « Jouer avec Mochi ».
+// #745 : la partie de découverte est une vraie partie libre. Parcours complet depuis Apprendre, règles expliquées quand
+// elles arrivent, aide après une hésitation, reprise après un rechargement, comptage fait par Mochi.
 // CAPTURES_DIR=… : enregistre les captures des moments clés (revue de design), hors CI.
 
 const bulle = (page: Page) => page.locator('.decouverte .mochi-bulle');
-const notions = (page: Page) => page.getByTestId('decouverte-notions');
+const scoreAffiche = (page: Page) => page.getByTestId('decouverte-score');
 
 async function capture(page: Page, nom: string) {
   const dir = process.env.CAPTURES_DIR;
   if (!dir) return;
-  const { width } = page.viewportSize()!;
-  await page.screenshot({ path: `${dir}/${nom}-${width}.png` });
+  await page.waitForTimeout(400);
+  await page.screenshot({ path: `${dir}/${nom}-${page.viewportSize()!.width}.png` });
 }
 
 for (const largeur of [390, 320] as const) {
-  test(`parcours complet de la découverte, bons et mauvais coups, jusqu’au comptage (${largeur} px)`, async ({ page }) => {
+  test(`partie entière : capturer, entourer, compter (${largeur} px)`, async ({ page }) => {
     test.setTimeout(180_000);
+    await page.emulateMedia({ reducedMotion: 'reduce' });
     await page.setViewportSize({ width: largeur, height: largeur === 320 ? 568 : 844 });
     await page.goto('/');
     await ouvrirDepuisApprendre(page);
 
-    // 1. Poser : un seul repère, aucune action à part le plateau, la progression visible.
-    await surMoment(page, 'poser');
-    await expect(page.getByRole('heading', { level: 2, name: 'Poser une pierre' })).toBeVisible();
-    await expect(notions(page)).toHaveText('1 / 15 notions');
+    // Le premier but, et aucun point imposé.
+    await expect(page.getByRole('heading', { level: 2, name: 'Capture 3 pierres' })).toBeVisible();
+    await expect(scoreAffiche(page)).toHaveText('0 / 3 pierres');
+    await expect(bulle(page)).toContainText('Pose une pierre où tu veux');
+    await expect(page.locator('.halos')).toHaveCount(0);
     await expect(page.locator('.decouverte .cta')).toHaveCount(0);
-    await expect(page.locator('.halos')).toHaveAttribute('data-repere', 'E5');
-    await capture(page, '01-poser');
-    // Un coup ailleurs : Mochi explique, le plateau reste jouable, aucune pierre n'est posée.
-    await jouer(page, 'A1');
-    await expect(bulle(page)).toContainText('pose ta pierre au point marqué');
-    await attendrePierre(page, 'A1', null);
-    await faireMoment(page, 0);
+    const debut = (await plateau(page).boundingBox())!.width;
+    await capture(page, '1-debut');
 
-    // 2. Libertés : 3 points verts ; une autre liberté est « bien vue », puis le repère.
-    await expect(notions(page)).toHaveText('2 / 15 notions');
-    await expect(bulle(page)).toContainText('elle en a 3.');
-    await capture(page, '02-libertes');
-    await jouer(page, 'C5');
-    await expect(bulle(page)).toContainText('Bien vu, c’est aussi une de ses libertés.');
-    await capture(page, '02-libertes-erreur');
-    await faireMoment(page, 1);
+    // Les pierres se touchent : les libertés. Une seule liberté : l'atari. Puis la première prise.
+    await jouerCoups(page, 1, 1);
+    await expect(bulle(page)).toContainText('Les points verts sont les libertés de la mienne');
+    await capture(page, '2-libertes');
+    await jouerCoups(page, 2, 3);
+    await expect(bulle(page)).toContainText('c’est l’atari');
+    await capture(page, '3-atari');
+    await jouerCoups(page, 4, 4);
+    await expect(bulle(page)).toContainText('Capturée !');
+    await expect(scoreAffiche(page)).toHaveText('1 / 3 pierres');
+    await capture(page, '4-capture');
 
-    // 3. Atari, 4. capture : le premier prisonnier.
-    await faireMoment(page, 2);
-    await surMoment(page, 'capture');
-    await jouer(page, 'C5');
-    await expect(bulle(page)).toContainText('c’est ton prisonnier');
-    await attendrePierre(page, 'D5', null);
-    await capture(page, '04-capture');
-    await page.locator('.decouverte .cta').click();
-
-    // 5. Se sauver : un coup ailleurs laisserait la pierre en atari.
-    await faireMoment(page, SCENARIO.findIndex(m => m.id === 'sauver'));
-    await surMoment(page, 'sauver2');
-    await expect(bulle(page)).toContainText('Atari sur ta pierre');
-    await jouer(page, 'A9');
-    await expect(bulle(page)).toContainText('toujours en atari');
-    await jouer(page, 'G6');
-    await expect(bulle(page)).toContainText('3 libertés');
-    await page.locator('.decouverte .cta').click();
-
-    // 6. Couper, 7. échelle : l'atari du mauvais côté laisse Mochi s'échapper ; du bon côté, 3 pierres tombent.
-    await faireMoment(page, SCENARIO.findIndex(m => m.id === 'couper'));
-    await surMoment(page, 'echelle');
-    await expect(notions(page)).toHaveText('7 / 15 notions');
-    await jouer(page, 'E6');
-    await expect(bulle(page)).toContainText('je m’échappe');
-    await capture(page, '07-echelle-erreur');
-    await faireMoment(page, SCENARIO.findIndex(m => m.id === 'echelle'));
-    await jouer(page, 'E7');
-    await expect(bulle(page)).toContainText('Tu as maintenant 4 prisonniers.');
-    for (const p of ['F5', 'F6', 'E6']) await attendrePierre(page, p, null);
-    await page.locator('.decouverte .cta').click();
-
-    // 8 à 10 : relier, territoire, puis le ko : la reprise immédiate est refusée par la règle.
-    await avancerJusqua(page, 'ko2');
-    await expect(page.getByRole('heading', { level: 2, name: 'Le ko' })).toBeVisible();
-    await capture(page, '10-ko');
-    await jouer(page, 'G2');
-    await surMoment(page, 'ko3');
-    await expect(bulle(page)).toContainText('c’est le ko, sinon');
-    // Encore trop tôt : refusé de nouveau, avec la règle.
-    await jouer(page, 'G2');
-    await expect(bulle(page)).toContainText('Pas encore');
-    await attendrePierre(page, 'G2', null);
-    await avancerJusqua(page, 'yeux');
-
-    // 11. Deux yeux : jouer dans un œil est interdit ; 12. frontière ouverte, points rouges.
-    await expect(page.locator('.halos')).toHaveAttribute('data-repere', 'H8 J9');
-    await capture(page, '11-yeux');
-    await jouer(page, 'J9');
-    await surMoment(page, 'yeux2');
-    await expect(bulle(page)).toContainText('il est vivant');
-    await attendrePierre(page, 'J9', null);
-    await page.locator('.decouverte .cta').click();
-    await surMoment(page, 'frontiere');
+    // La troisième prise change le but, sur le même plateau.
+    await jouerCoups(page, 5, 9);
+    await expect(page.getByRole('heading', { level: 2, name: 'Entoure plus de terrain' })).toBeVisible();
+    await expect(bulle(page)).toContainText('Nouveau but');
+    await expect(scoreAffiche(page)).toHaveText(/^Toi \d+ · Mochi \d+$/);
+    await capture(page, '5-terrain');
+    await jouerCoups(page, 10, 10);
+    await expect(bulle(page)).toContainText('C’est ton territoire');
+    await capture(page, '6-territoire');
+    await jouerCoups(page, 11, 27);
+    await expect(bulle(page)).toContainText('Les points rouges');
     await expect(plateau(page).locator('[data-frontieres] *').first()).toBeAttached();
-    await capture(page, '12-frontiere');
-    await faireMoment(page, SCENARIO.findIndex(m => m.id === 'frontiere'));
+    await capture(page, '7-frontieres');
+    // Le plateau garde la même taille d'un coup à l'autre, même quand la phrase change de longueur.
+    expect((await plateau(page).boundingBox())!.width).toBeCloseTo(debut, 0);
 
-    // 13. Groupe mort : on n'y répond pas. Un coup contre elle, dans son territoire, coûte 1 point : Mochi le dit.
-    await surMoment(page, 'mort');
-    await expect(bulle(page)).toContainText('elle est morte');
-    await expect(bulle(page)).toContainText('Pas besoin de répondre');
-    await expect(page.locator('.decouverte .cta')).toHaveText('Passer');
-    await capture(page, '13-mort');
-    await jouer(page, 'D3');
-    await expect(bulle(page)).toContainText('te coûte même 1 point');
-    await attendrePierre(page, 'D3', null);
-    await expect(pierres(page, 'noir')).toHaveCount(18);
-    await capture(page, '13-mort-erreur');
-    // 14. Passer : Mochi passe aussi, la partie s'arrête.
-    await page.getByRole('button', { name: 'Passer', exact: true }).click();
-    await surMoment(page, 'passer');
-    await expect(bulle(page)).toContainText('Je passe aussi');
-    await capture(page, '14-passer');
-    await page.locator('.decouverte .cta').click();
-
-    // 15. Comptage pas à pas : pierre morte, territoire, prisonniers, Blanc, komi, résultat.
-    await surMoment(page, 'compte');
-    await expect(notions(page)).toHaveText('15 / 15 notions');
-    await page.locator('.decouverte .cta').click();
-    await surMoment(page, 'compte2');
-    await expect(bulle(page)).toContainText('Tu en as 39.');
-    await capture(page, '15-territoire');
-    for (const id of ['compte3', 'compte4', 'compte5']) { await page.locator('.decouverte .cta').click(); await surMoment(page, id); }
-    await expect(page.locator('.decouverte .cta')).toHaveText('Voir le résultat');
-    await capture(page, '15-komi');
-    await page.locator('.decouverte .cta').click();
-    await surMoment(page, 'compte6');
-    await expect(bulle(page)).toContainText('tu gagnes de 26,5 points');
-    await capture(page, '15-resultat');
-    await page.locator('.decouverte .cta').click();
-
-    // Fin : victoire, XP d'une leçon, une seule action ; la suite ramène à « Jouer avec Mochi ».
-    await expect(page.getByRole('heading', { name: 'Victoire !'.replace(' !', ' !') })).toBeVisible();
-    await expect(page.getByTestId('fin-decouverte').locator('.xp-en-ligne')).toContainText('XP');
-    await expect(page.locator('.cta')).toHaveCount(1);
-    await capture(page, '16-fin');
+    // Jusqu'au bout : Mochi passe, compte et ne demande de toucher aucune pierre.
+    await jouerCoups(page, 28, COUPS_JOUEUR);
+    await expect(bulle(page)).toContainText('On compte ?');
+    await expect(page.locator('.decouverte .cta')).toHaveCount(1);
+    await capture(page, '8-tout-ferme');
+    await page.getByRole('button', { name: 'Compter les points' }).click();
+    await expect(bulle(page)).toContainText('de territoire', { timeout: 30_000 });
+    await capture(page, '9-compte');
     await page.getByRole('button', { name: 'Continuer' }).click();
+
+    const fin = page.getByTestId('fin-decouverte');
+    await expect(fin).toHaveAttribute('data-issue', 'gagne');
+    await expect(page.getByRole('heading', { name: /^Victoire\s!$/ })).toBeFocused();
+    await expect(fin.locator('.fin-acquis')).toContainText('Tu gagnes');
+    await expect(fin.locator('.xp-en-ligne')).toContainText('XP');
+    await expect(page.locator('.cta')).toHaveCount(1);
+    await capture(page, '10-fin');
+    expect(JSON.parse((await page.evaluate(() => localStorage.getItem('go.decouverte.v1')))!)).toEqual({ coups: '', vues: [], fini: true });
+    // Relancer est à un geste ; l'XP d'une leçon ne se gagne qu'une fois.
+    await fin.getByRole('button', { name: 'Rejouer' }).click();
+    await expect(scoreAffiche(page)).toHaveText('0 / 3 pierres');
+    await expect(pierres(page, 'noir')).toHaveCount(0);
+    await page.getByRole('button', { name: 'Quitter la partie de découverte' }).click();
     await expect(page.getByTestId('carte-decouverte')).toHaveAttribute('data-etat', 'finie');
-    await expect(page.getByTestId('carte-decouverte')).toContainText('Rejouer');
-    expect(JSON.parse((await page.evaluate(() => localStorage.getItem('go.decouverte.v1')))!)).toEqual({ etape: 0, fini: true });
   });
 }
 
-test('reprise après un rechargement : même moment, même position, Mochi le dit ; « Quitter » ramène à Jouer avec Mochi', async ({ page }) => {
+test('partie vraiment libre : Mochi répond à n’importe quel coup, sans coup écrit d’avance', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/');
   await ouvrirDepuisApprendre(page);
-  for (let i = 0; i < 3; i++) await faireMoment(page, i);
-  await surMoment(page, 'capture');
+  for (const [i, p] of ['A1', 'J9', 'E5', 'B7'].entries()) {
+    await aToi(page);
+    if (await plateau(page).locator(`g[data-point="${p}"][data-pierre]`).count()) continue;
+    await jouer(page, p);
+    await attendrePierre(page, p, 'noir');
+    await aToi(page);
+    await expect(pierres(page, 'blanc')).toHaveCount(i + 1);
+  }
+});
+
+test('hésitation : Mochi entoure un endroit, sans jouer ; « Un coup de pouce » le fait tout de suite', async ({ page }) => {
+  await page.clock.install();
+  await page.goto('/');
+  await ouvrirDepuisApprendre(page);
+  await expect(page.locator('[data-indice]')).toHaveCount(0);
+  await page.clock.runFor(20_000);
+  await expect(page.locator('[data-indice]')).toHaveCount(1);
+  await expect(bulle(page)).toContainText('N’importe quel croisement convient');
+  await expect(pierres(page, 'noir')).toHaveCount(0);
+  await capture(page, '11-aide');
+  await page.reload();
+  await ouvrirDepuisApprendre(page);
+  await page.getByRole('button', { name: 'Un coup de pouce' }).click();
+  await expect(page.locator('[data-indice]')).toHaveCount(1);
+});
+
+test('« Finir et compter » avant la fin : Mochi ferme les frontières pour les deux, puis compte', async ({ page }) => {
+  test.setTimeout(90_000);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await garder(page, 18);
+  await page.goto('/');
+  await ouvrirDepuisApprendre(page);
+  const avant = await pierres(page, 'noir').count();
+  await page.getByRole('button', { name: 'Finir et compter' }).click();
+  await expect(page.locator('.decouverte[data-phase="compte"]')).toBeVisible({ timeout: 45_000 });
+  expect(await plateau(page).locator('g[data-pierre="noir"]').count()).toBeGreaterThan(avant);
+  await expect(bulle(page)).toContainText('de territoire');
+  await capture(page, '12-compte-mortes');
+});
+
+test('reprise après un rechargement : même position, Mochi le dit ; « Quitter » ramène à Jouer avec Mochi', async ({ page }) => {
+  await page.goto('/');
+  await ouvrirDepuisApprendre(page);
+  await jouerCoups(page, 1, 4);
   await page.reload();
   await page.getByRole('navigation').getByRole('button', { name: 'Apprendre' }).click();
   await ouvrirAvecMochi(page);
   await expect(page.getByTestId('carte-decouverte')).toHaveAttribute('data-etat', 'encours');
   await expect(page.getByTestId('carte-decouverte')).toContainText('Reprendre');
   await page.getByTestId('carte-decouverte').click();
-  await surMoment(page, 'capture');
-  await expect(bulle(page)).toContainText('On reprend là où tu t’étais arrêté.');
-  await expect(notions(page)).toHaveText('4 / 15 notions');
-  for (const [p, c] of [['E5', 'noir'], ['D6', 'noir'], ['D4', 'noir'], ['D5', 'blanc'], ['G4', 'blanc'], ['H7', 'blanc']] as const) await attendrePierre(page, p, c);
+  await expect(bulle(page)).toContainText('On reprend ta partie');
+  await expect(scoreAffiche(page)).toHaveText('1 / 3 pierres');
+  for (const n of [1, 2, 3, 4]) await attendrePierre(page, coupJoueur(n), 'noir');
   await page.getByRole('button', { name: 'Quitter la partie de découverte' }).click();
   await expect(page.getByTestId('carte-decouverte')).toBeVisible();
+});
+
+test('un ancien avancement (partie scénarisée d’avant #745) commence une partie neuve', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('go.decouverte.v1', JSON.stringify({ etape: 12, fini: false })));
+  await page.goto('/');
+  await ouvrirDepuisApprendre(page);
+  await expect(bulle(page)).toContainText('Tu as Noir.');
+  await expect(pierres(page, 'noir')).toHaveCount(0);
 });
 
 test('au doigt : la seconde touche confirme, comme dans une partie', async ({ page }) => {
   await page.goto('/');
   await ouvrirDepuisApprendre(page);
-  const { point } = await import('./plateau');
   const { x, y } = await point(page, 'E5');
   await page.touchscreen.tap(x, y);
-  await expect(plateau(page).locator('g[data-fantome]')).toHaveCount(1);
+  await expect(fantome(page)).toHaveCount(1);
   await page.touchscreen.tap(x, y);
-  await expect(bulle(page)).toContainText('Bien posée');
+  await attendrePierre(page, 'E5', 'noir');
+});
+
+test('en anglais, du début à la fin', async ({ page }) => {
+  test.setTimeout(90_000);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.addInitScript(() => localStorage.setItem('go.langue.v1', JSON.stringify('en')));
+  await garder(page, 36);
+  await page.goto('/');
+  await page.getByRole('navigation').getByRole('button', { name: 'Learn' }).click();
+  await page.getByRole('button', { name: /^Play with Mochi/ }).click();
+  await page.getByTestId('carte-decouverte').click();
+  await expect(bulle(page)).toContainText('We pick up your game where it was.');
+  await finirPartie(page, 37);
+  await expect(page.getByRole('heading', { name: 'Victory!' })).toBeVisible();
 });

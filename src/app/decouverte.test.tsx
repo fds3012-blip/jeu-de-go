@@ -1,11 +1,28 @@
-// Partie de découverte (#524) : progression par notions, sauvegarde sur l'appareil (reprise), textes dans la langue de
-// l'interface, et premier rendu de l'écran (une seule action principale, progression visible, reprise annoncée).
+// Partie de découverte (#524, libre depuis #745) : règles expliquées quand elles arrivent, sauvegarde et reprise, aide,
+// fin et comptage, textes dans la langue de l'interface, premier rendu de l'écran.
 import { renderToStaticMarkup } from 'react-dom/server';
-import { NOTIONS, SCENARIO } from '../content/decouverte';
+import { DECOUVERTE_EN } from '../content/decouverte.en';
+import { DECOUVERTE_FR, type CleDecouverte } from '../content/decouverte.fr';
 import { choisirLangue } from '../content/i18n';
-import { AVANCEMENT_VIDE, DECOUVERTE_KEY, avancer, cleErreur, lireAvancement, progression, td, terminer } from './decouverte';
+import { fromLabel } from '../go/coords';
+import { groupAt, newPosition, play, type Color, type Position } from '../go/rules';
+import {
+  AVANCEMENT_VIDE, COUPS_CAPTURE_MAX, DECOUVERTE_KEY, NOTIONS, aideLibre, ajouterCoup, butApres, dansSonTerrain, lireAvancement, momentDe, pointsActuels,
+  rejouer, resultat, td, terrains, toutFerme, type Notion,
+} from './decouverte';
 import { etatDecouverte } from './decouverteEtat';
 import { PartieDecouverte } from './PartieDecouverte';
+
+/** Plateau 9 × 9 dessiné ligne par ligne (X Noir, O Blanc). */
+function dessin(lignes: string[], toPlay: Color = 1, captures: Position['captures'] = [0, 0, 0]): Position {
+  const pos = newPosition(9);
+  lignes.forEach((l, y) => [...l].forEach((c, x) => { pos.board[y * 9 + x] = c === 'X' ? 1 : c === 'O' ? 2 : 0; }));
+  return { ...pos, toPlay, captures };
+}
+const P = (s: string) => fromLabel(s, 9);
+const vide = '.........';
+const suite = (...pts: string[]) => pts.reduce((c, p) => ajouterCoup(c, P(p)), '');
+const TOUTES = [...NOTIONS];
 
 const rendu = () => renderToStaticMarkup(<PartieDecouverte onFin={() => {}} onQuitter={() => {}} />).replace(/[\u00a0\u202f]/g, ' ');
 const stock = new Map<string, string>();
@@ -19,110 +36,157 @@ beforeEach(() => {
 });
 afterEach(() => { vi.unstubAllGlobals(); choisirLangue('fr'); });
 
-describe('avancement gardé sur l’appareil', () => {
-  it('lit une valeur absente, abîmée ou hors du scénario comme un début de partie, sans erreur', () => {
-    for (const brut of [null, undefined, 'x', 3, [], {}, { etape: -1 }, { etape: 1.5 }, { etape: SCENARIO.length }, { etape: '4' }]) {
+describe('partie gardée sur l’appareil', () => {
+  it('lit une valeur absente, abîmée ou de l’ancien scénario comme un début de partie, sans perdre « déjà finie »', () => {
+    for (const brut of [null, undefined, 'x', 3, [], {}, { etape: 7 }, { coups: 'e' }, { coups: 'zz' }, { coups: 'eeee' }, { coups: 4 }]) {
       expect(lireAvancement(brut), JSON.stringify(brut)).toEqual(AVANCEMENT_VIDE);
     }
-    expect(lireAvancement({ etape: 7, fini: true })).toEqual({ etape: 7, fini: true });
-    expect(lireAvancement({ etape: 7, fini: 'oui' })).toEqual({ etape: 7, fini: false });
+    expect(lireAvancement({ etape: 7, fini: true })).toEqual({ coups: '', vues: [], fini: true });
+    expect(lireAvancement({ coups: 'eedd', vues: ['atari', 'inconnue', 'poser'], fini: false })).toEqual({ coups: 'eedd', vues: ['poser', 'atari'], fini: false });
   });
-
-  it('avance moment par moment, garde « déjà finie », et une partie terminée se rejoue depuis le début', () => {
-    let a = AVANCEMENT_VIDE;
-    a = avancer(a, 5);
-    expect(a).toEqual({ etape: 5, fini: false });
-    expect(avancer(a, 999).etape).toBe(SCENARIO.length - 1);
-    expect(terminer()).toEqual({ etape: 0, fini: true });
-    // Rejouée après une première fin : on avance, mais « déjà finie » reste (l'XP ne revient pas).
-    expect(avancer(terminer(), 3)).toEqual({ etape: 3, fini: true });
+  it('rejoue les coups : position, trait, but et nombre de coups du joueur', () => {
+    const a = rejouer(suite('E5', 'D5', 'D6'))!;
+    expect(a.pos.toPlay).toBe(2);
+    expect(a.but).toBe('capture');
+    expect(a.coupsNoirs).toBe(2);
+    expect(rejouer('')!.pos.board.some(v => v)).toBe(false);
+    expect(rejouer('eett')!.pos.toPlay).toBe(1);
   });
-
-  it('dit à Apprendre si la partie est nouvelle, en cours ou déjà finie (sans charger le scénario)', () => {
+  it('dit à Apprendre si la partie est nouvelle, en cours ou déjà finie', () => {
     expect(etatDecouverte(null)).toBe('nouvelle');
-    expect(etatDecouverte({ etape: 0, fini: false })).toBe('nouvelle');
-    expect(etatDecouverte({ etape: 4, fini: false })).toBe('encours');
+    expect(etatDecouverte({ etape: 4, fini: false })).toBe('nouvelle');
+    expect(etatDecouverte({ coups: 'ee', vues: [], fini: false })).toBe('encours');
+    expect(etatDecouverte({ coups: 'ee', vues: [], fini: true })).toBe('finie');
     expect(etatDecouverte({ etape: 0, fini: true })).toBe('finie');
-    expect(etatDecouverte({ etape: 9, fini: true })).toBe('finie');
   });
 });
 
-describe('progression par notions', () => {
-  it('va de 1 / 15 au premier moment à 15 / 15 au comptage, sans jamais reculer', () => {
-    expect(progression(0)).toEqual({ n: 1, total: 15, notion: 'poser' });
-    expect(progression(SCENARIO.length - 1)).toEqual({ n: 15, total: 15, notion: 'comptage' });
-    let avant = 0;
-    for (let i = 0; i < SCENARIO.length; i++) {
-      const { n } = progression(i);
-      expect(n).toBeGreaterThanOrEqual(avant);
-      expect(n - avant).toBeLessThanOrEqual(1);
-      avant = n;
+describe('deux buts sur le même plateau', () => {
+  it('le terrain arrive à la 3e prise, ou après 16 coups pour ne coincer personne, et ne repart pas', () => {
+    const avec = (n: number) => dessin([], 2, [0, n, 0]);
+    expect(butApres('capture', avec(2), 5)).toBe('capture');
+    expect(butApres('capture', avec(3), 5)).toBe('terrain');
+    expect(butApres('capture', avec(0), COUPS_CAPTURE_MAX)).toBe('terrain');
+    expect(butApres('terrain', avec(0), 1)).toBe('terrain');
+  });
+});
+
+describe('une règle s’explique quand elle arrive, une seule fois', () => {
+  const rien = dessin([]);
+  it('rien ne se touche : seulement le but en cours', () => {
+    const pos = dessin([vide, vide, '..X......', vide, vide, vide, '......O..']);
+    expect(momentDe(rien, pos, 'capture', ['poser'])).toMatchObject({ cle: 'but.capture', vars: { n: 3 } });
+  });
+  it('contact : les libertés, avec les points verts de la pierre touchée', () => {
+    const pos = dessin([vide, vide, vide, vide, '...OX....']);
+    const m = momentDe(rien, pos, 'capture', []);
+    expect(m.notion).toBe('liberte');
+    expect(m.libs?.sort()).toEqual([P('D6'), P('C5'), P('D4')].sort());
+    expect(momentDe(rien, pos, 'capture', ['liberte']).cle).toBe('but.capture');
+  });
+  it('une liberté : l’atari, puis une phrase courte les fois suivantes', () => {
+    const pos = dessin([vide, vide, vide, '...X.....', '..XOX....']);
+    expect(momentDe(rien, pos, 'capture', [])).toMatchObject({ cle: 'atari', notion: 'atari', libs: [P('D4')] });
+    const encore = momentDe(rien, pos, 'terrain', TOUTES);
+    expect(encore.cle).toBe('atari.encore');
+    expect(encore.notion).toBeUndefined();
+  });
+  it('pierre menacée : le danger seulement si on peut la sauver en l’allongeant', () => {
+    const sauvable = dessin([vide, vide, vide, '...O.....', '..OXO....']);
+    const m = momentDe(rien, sauvable, 'terrain', []);
+    expect(m).toMatchObject({ cle: 'danger', libs: [P('D4')] });
+    const r = play(sauvable, m.libs![0]) as Position;
+    expect(groupAt(r.board, 9, P('D5')).liberties.size).toBeGreaterThanOrEqual(2);
+    const perdue = dessin(['X.O......', 'OO.......']);
+    expect(momentDe(rien, perdue, 'terrain', []).cle).not.toMatch(/^danger/);
+  });
+  it('pierre perdue : dite avant tout le reste', () => {
+    const pos = dessin([vide, vide, vide, '...X.....', '..XOX....'], 1, [0, 0, 2]);
+    expect(momentDe(rien, pos, 'capture', [])).toMatchObject({ cle: 'perdue', notion: 'perdue' });
+    expect(momentDe(rien, pos, 'capture', ['perdue'])).toMatchObject({ cle: 'perdue.plusieurs', vars: { n: 2 } });
+  });
+  it('territoire : quand le joueur en a entouré, puis les frontières quand la partie est avancée', () => {
+    const pos = dessin(['..X......', '..X......', 'XXX......', vide, vide, vide, vide, '....O....']);
+    expect(momentDe(rien, pos, 'terrain', [])).toMatchObject({ cle: 'entoure', vars: { n: 4 } });
+    expect(momentDe(rien, pos, 'terrain', ['entoure']).cle).toBe('but.terrain');
+    const avancee = dessin([vide, vide, vide, 'XXXXXXXXX', vide, 'OOOOOOOOO', vide, 'OOO......']);
+    // Presque tout le plateau encore ouvert : trop tôt pour parler de frontières.
+    expect(momentDe(rien, dessin([vide, 'X.X.X.X.X', vide, 'X.X.X.X.X', vide, 'O.O.O.O.O', vide, 'O.O.O.O.O', 'O........']), 'terrain', ['entoure']).cle).toBe('but.terrain');
+    expect(momentDe(rien, avancee, 'terrain', ['entoure'])).toMatchObject({ cle: 'frontiere', ouverts: true });
+  });
+  it('une phrase de Mochi tient en 5 lignes sur un petit téléphone : le plateau ne change pas de taille d’un coup à l’autre', () => {
+    for (const textes of [DECOUVERTE_FR, DECOUVERTE_EN]) for (const [k, v] of Object.entries(textes)) {
+      if (!/^(ecran|compte|fin)/.test(k)) expect(v.length, `${k} : ${v}`).toBeLessThanOrEqual(96);
     }
-    expect(NOTIONS.every((_, k) => SCENARIO.some((__, i) => progression(i).n === k + 1))).toBe(true);
+  });
+  it('chaque règle a son texte, dans les deux langues', () => {
+    for (const n of NOTIONS as readonly Notion[]) { expect(DECOUVERTE_FR[n as CleDecouverte], n).toBeTruthy(); expect(DECOUVERTE_EN[n as CleDecouverte], n).toBeTruthy(); }
   });
 });
 
-describe('textes', () => {
-  it('français avec la typographie française, anglais si l’interface est en anglais', () => {
-    expect(td('ecran.notions', { n: 3, total: 15 })).toBe('3 / 15 notions');
-    expect(td('atari.bravo')).toBe('Atari\u202F! Ma pierre n’a plus qu’une liberté.');
-    choisirLangue('en');
-    expect(td('ecran.notions', { n: 3, total: 15 })).toBe('3 / 15 ideas');
-    expect(td('atari.bravo')).toBe('Atari! My stone only has one liberty left.');
+describe('terrain', () => {
+  const pos = dessin(['..X......', '..X......', 'XXX......', vide, vide, vide, '......OOO', '......O..', '......O..'], 1, [0, 3, 1]);
+  it('compte les points entourés et les prises de chacun, pas l’espace encore ouvert', () => {
+    expect(terrains(pos).points).toEqual([0, 4, 4]);
+    expect(pointsActuels(pos)).toEqual({ toi: 7, mochi: 5 });
+    expect(terrains(dessin([vide, vide, vide, vide, '....X....'])).points).toEqual([0, 0, 0]);
   });
+  it('repère un coup posé dans son propre terrain, sauf s’il capture', () => {
+    expect(dansSonTerrain(pos, play(pos, P('A9')) as Position, P('A9'))).toBe(true);
+    expect(dansSonTerrain(pos, play(pos, P('E5')) as Position, P('E5'))).toBe(false);
+  });
+});
 
-  it('une erreur a son explication propre si le scénario en a une, sinon celle du moment', () => {
-    expect(cleErreur('echelle', 'E6', ['E6'])).toBe('echelle.non.E6');
-    expect(cleErreur('echelle', 'A1', ['E6'])).toBe('echelle.non');
-    expect(cleErreur('poser', 'A1')).toBe('poser.non');
+describe('aide : un endroit et une raison, jamais un coup joué', () => {
+  it('plateau vide, prise possible, coin vide, frontière', () => {
+    expect(aideLibre(newPosition(9), 'capture')).toEqual({ zone: P('E5'), cle: 'aide.debut' });
+    const atari = dessin([vide, vide, vide, '...X.....', '..XOX....']);
+    expect(aideLibre(atari, 'capture')).toEqual({ zone: P('D4'), cle: 'aide.capture' });
+    expect(aideLibre(atari, 'terrain')).toEqual({ zone: P('D4'), cle: 'aide.capture' });
+    const coin = dessin([vide, vide, vide, vide, vide, 'XX..OO...', 'XX..OO...']);
+    expect(aideLibre(coin, 'terrain')).toEqual({ zone: P('G7'), cle: 'aide.coin' });
+    const mur = dessin(['...X.O...', '...X.O...', '...X.O...', '...X.O...', '...X.O...', '...X.O...', '...X.O...', '...X.O...', '...X.O...']);
+    expect(aideLibre(mur, 'terrain')?.cle).toBe('aide.frontiere');
+  });
+});
+
+describe('fin et comptage', () => {
+  const ferme = dessin(Array.from({ length: 9 }, () => '....XO...'), 1, [0, 3, 1]);
+  it('voit que tout est fermé, et compte sans komi, comme les autres parties', () => {
+    expect(toutFerme(ferme, [])).toBe(true);
+    expect(toutFerme(dessin(Array.from({ length: 9 }, () => '...X.O...')), [])).toBe(false);
+    expect(resultat(ferme, [])).toMatchObject({ issue: 'gagne', toi: 39, mochi: 28, prises: [0, 3, 1] });
+  });
+  it('les pierres mortes comptent comme des prises ; l’égalité est dite telle quelle', () => {
+    const morte = dessin(['.O..XO...', ...Array.from({ length: 8 }, () => '....XO...')]);
+    expect(resultat(morte, [P('B9')])).toMatchObject({ toi: 37, mochi: 27, prises: [0, 1, 0] });
+    const egal = dessin(Array.from({ length: 9 }, () => '...X.O...'));
+    expect(resultat(egal, []).issue).toBe('egal');
   });
 });
 
 describe('écran (premier rendu)', () => {
-  it('début : la notion, « 1 / 15 notions », la consigne de Mochi, le point marqué, et aucun bouton à côté du plateau', () => {
+  it('début : le but, l’avancement, la consigne, un coup de pouce, et aucun point imposé', () => {
     const html = rendu();
-    expect(html).toContain('Poser une pierre');
-    expect(html).toContain('1 / 15 notions');
-    expect(html).toContain('aria-valuenow="1"');
-    expect(html).toContain('Tu as Noir, tu commences.');
-    expect(html).toContain('data-repere="E5"');
-    expect(html).toContain('Point marqué : E5');
+    expect(html).toContain('Capture 3 pierres');
+    expect(html).toContain('0 / 3 pierres');
+    expect(html).toContain('aria-valuenow="0"');
+    expect(html).toContain('Pose une pierre où tu veux');
+    expect(html).not.toContain('data-repere');
     expect(html).not.toContain('class="cta"');
     expect(html).toContain('aria-label="Quitter la partie de découverte"');
-    expect(html).not.toContain('On reprend');
+    expect(html).toContain('Un coup de pouce');
   });
-
-  it('reprise après un rechargement : même moment, même position, et Mochi le dit', () => {
-    const i = SCENARIO.findIndex(m => m.id === 'echelle');
-    stock.set(DECOUVERTE_KEY, JSON.stringify({ etape: i, fini: false }));
+  it('reprise : même position, et Mochi le dit', () => {
+    stock.set(DECOUVERTE_KEY, JSON.stringify({ coups: suite('E5', 'D5'), vues: ['poser', 'liberte'], fini: false }));
     const html = rendu();
-    expect(html).toContain('On reprend là où tu t’étais arrêté.');
-    expect(html).toContain('L’échelle');
-    expect(html).toContain('7 / 15 notions');
-    expect(html).toContain('data-repere="F7"');
+    expect(html).toContain('On reprend ta partie');
+    expect(html).toContain('data-point="E5"');
+    expect(html).toContain('data-point="D5"');
   });
-
-  it('un moment à lire (comptage) a une seule action : « Continuer »', () => {
-    stock.set(DECOUVERTE_KEY, JSON.stringify({ etape: SCENARIO.findIndex(m => m.id === 'compte2'), fini: false }));
-    const html = rendu();
-    expect(html.match(/class="cta"/g)).toHaveLength(1);
-    expect(html).toContain('>Continuer</button>');
-    expect(html).toContain('Tu en as 39.');
-  });
-
-  it('pierre morte : on n’y répond pas, l’action principale est « Passer »', () => {
-    stock.set(DECOUVERTE_KEY, JSON.stringify({ etape: SCENARIO.findIndex(m => m.id === 'mort'), fini: false }));
-    const html = rendu();
-    expect(html.match(/class="cta"/g)).toHaveLength(1);
-    expect(html).toContain('data-action="passer"');
-    expect(html).toContain('>Passer</button>');
-  });
-
   it('en anglais', () => {
     choisirLangue('en');
-    const html = rendu();
-    expect(html).toContain('Placing a stone');
-    expect(html).toContain('1 / 15 ideas');
-    expect(html).toContain('You have Black, you start.');
+    expect(rendu()).toContain('Capture 3 stones');
+    expect(td('ecran.points', { toi: 4, mochi: 2 })).toBe('You 4 · Mochi 2');
   });
 });

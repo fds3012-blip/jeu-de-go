@@ -37,10 +37,10 @@ export const EVENTS = {
   // Leçon ouverte (#198) : dénominateur de l'entonnoir des leçons (`lecon_terminee` / `lecon_commencee`).
   leconCommencee: 'lecon_commencee',
   leconTerminee: 'lecon_terminee',
-  // Partie de découverte (#524) : notion atteinte (`index` : 1 à 15, `concept` : poser, libertes, atari, capture, sauver,
-  // couper, echelle, relier, territoire, ko, yeux, frontiere, mort, passer, comptage ; `reprise` : reprise après un
-  // départ), partie menée jusqu'au comptage (`premiere` : première fois sur l'appareil), partie quittée (`concept`,
-  // `index` : où le joueur s'arrête). Jamais un coup ni une position.
+  // Partie de découverte (#524, libre depuis #745) : règle expliquée quand elle arrive (`concept`, liste NOTIONS de
+  // src/app/decouverte.ts ; `index` : son rang dans cette liste, pas l'ordre en partie ; `reprise` : reprise après un
+  // départ), partie comptée (`premiere` : première fois sur l'appareil, `issue`, `coups`, `captures` : des nombres), partie
+  // quittée (`concept`, `index` : dernière règle expliquée). Jamais un coup ni une position.
   decouverteEtape: 'decouverte_etape',
   decouverteFinie: 'decouverte_finie',
   decouverteQuittee: 'decouverte_quittee',

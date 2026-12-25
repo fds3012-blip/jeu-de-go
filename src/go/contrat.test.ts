@@ -55,7 +55,9 @@ describe('workflow de déploiement des fonctions (#344)', () => {
     expect(copie).toBeGreaterThan(0);
     expect(deploy).toBeGreaterThan(copie);
     expect(wf).toContain('PROJET_SUPABASE: xjvsalkvpgcjrznznxoi');
-    expect(wf).toContain('--project-ref "$PROJET_SUPABASE"');
+    // CLI 3.x : `--remote` remplace `--project-ref`, et sans `--yes` rien n'est déployé hors d'un terminal (#749).
+    expect(wf).toContain('supabase functions deploy "$nom" --remote="$PROJET_SUPABASE" --yes $options');
+    expect(wf).toMatch(/uses: supabase\/setup-cli@v1\s+with:\s+(#.*\s+)?version: \d+\.\d+\.\d+/);
   });
 
   it('la vérification après déploiement lit bien la constante du contrat', () => {

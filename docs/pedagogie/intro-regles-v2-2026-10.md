@@ -96,3 +96,38 @@ Chaque PR a son issue, sa branche et ses tests ; les captures 390 × 844 avant e
 - **Récompense** : le 7 × 7 ne donne pas d'XP (pas de nouvelle source) ; la fin n'affiche un gain que s'il existe.
 - **Limite connue** : on ne revient au 7 × 7 qu'en refaisant le parcours ; une entrée dans Apprendre reste à décider.
 - **Mesure** : `intro_regles_finie` ÷ `intro_regles_etape` (index 1) avec `parcours` = `gestes`, à comparer à `complete` d'avant ; passage du niveau 1 au niveau 2 (`mini_partie_commencee`, `niveau`).
+
+## 7. La partie de découverte devient libre (#745)
+
+**Constat** (analyse de l'app du 25/12/2026) : 30 moments, un seul coup accepté à chaque fois, et « Victoire ! » pour quelqu'un qui n'a rien choisi.
+
+**Ce qui change** : tout coup permis est accepté. Une règle s'explique une seule fois, quand elle arrive sur le plateau (`momentDe`, `src/app/decouverte.ts`).
+
+| Quand | Ce que Mochi explique |
+|---|---|
+| Deux pierres se touchent | Les libertés (points verts) |
+| Une de ses pierres n'a plus qu'une liberté | L'atari, et où capturer |
+| Une pierre est prise, d'un côté ou de l'autre | La capture, 1 point |
+| Un groupe du joueur est en atari et peut s'allonger | Le danger |
+| 3 pierres prises, ou 16 coups | Le nouveau but : entourer plus de points vides |
+| Un premier terrain est entouré | Le territoire (carrés noirs) |
+| 25 points ou moins restent ouverts | Les frontières (points rouges) |
+| Le joueur tente un ko ou un coup sans liberté | Le ko, le coup interdit |
+| Plus rien à fermer, ou Mochi passe | La fin, puis le compte |
+
+L'échelle, les deux yeux et le komi n'y sont plus (la partie se compte sans komi) : ils restent dans les leçons.
+
+**Aide** : après 8 secondes sans jouer (14 après une règle nouvelle), Mochi entoure un endroit où regarder. Il ne montre pas le point et ne joue pas à la place du joueur.
+
+**Fin** : Mochi ferme les frontières pour les deux camps, un coup chacun, puis compte. Le résultat est le vrai ; après une défaite, l'action principale est « Rejouer ».
+
+**Force de Mochi** (`src/engine/mochiDecouverte.ts`) : au but « capture », il se colle aux pierres du joueur sans rien prendre. Au but « terrain », sa force suit l'écart estimé. Banc `src/engine/decouverte.bench.test.ts`, 30 parties par débutant simulé, graine 5000 :
+
+| Débutant simulé | Victoires | Écart médian | 3e prise (coup médian) |
+|---|---|---|---|
+| suit le but 7 fois sur 10 | 21 / 30 | +13 | 11 |
+| suit le but 4 fois sur 10 | 24 / 30 | +9 | 15 |
+| joue faiblement, sans viser | 22 / 30 | +8 | 35 |
+| joue presque au hasard | 19 / 30 | +7 | 35 |
+
+Ces débutants sont simulés : aucun vrai débutant n'a encore été observé. **Réussi si** 4 débutants sur 5 finissent et relancent (`decouverte_finie`, puis `decouverte_etape` avec `concept = poser`).
