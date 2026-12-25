@@ -45,6 +45,7 @@ jobs:
       - run: ./gradlew assembleDebug --console=plain
         working-directory: android
       - name: Démarrer dans un émulateur
+        timeout-minutes: 12
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
@@ -62,14 +63,16 @@ jobs:
           done
           adb install android/app/build/outputs/apk/debug/app-debug.apk
           adb logcat -c
-          adb shell am start -W -n app.mochigo/.MainActivity
+          adb logcat > logcat.txt &
+          timeout 60 adb shell am start -W -n app.mochigo/.MainActivity
           for i in $(seq 1 60); do
             sleep 4
-            adb logcat -d > logcat.txt
-            [ "$i" = 3 ] && adb exec-out screencap -p > android.png
+            [ "$i" = 3 ] && timeout 30 adb exec-out screencap -p > android.png
             grep -qE 'ESSAI-NATIF (OK|ECHEC)' logcat.txt && break
+            kill -0 %1 2> /dev/null || { echo "L'émulateur s'est arrêté"; break; }
           done
           grep -E 'ESSAI-NATIF|Capacitor/Console.*(Error|Refused)|FATAL EXCEPTION|chromium.*Refused' logcat.txt | cut -c1-400 || true
+          grep -q 'ESSAI-NATIF OK' logcat.txt || { tail -30 emulateur.log; tail -30 logcat.txt | cut -c1-300; }
           grep -q 'ESSAI-NATIF OK' logcat.txt
       # Lisible sans télécharger le fichier joint : base64 -d.
       - name: Capture d'écran, en base64
@@ -105,9 +108,10 @@ jobs:
           xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Debug -sdk iphonesimulator
           -destination 'generic/platform=iOS Simulator' -derivedDataPath build-ios CODE_SIGNING_ALLOWED=NO -quiet build
       - name: Démarrer dans un simulateur
+        timeout-minutes: 15
         run: |
           ID=$(xcrun simctl list devices available -j | node -e "
-            const d = Object.values(JSON.parse(require('fs').readFileSync(0)).devices).flat().filter(x => /^iPhone/.test(x.name));
+            const d = Object.values(JSON.parse(require('fs').readFileSync(0)).devices).flat().filter(x => /^iPhone \d+$/.test(x.name));
             console.log(d.at(-1).udid); console.error(d.at(-1).name);")
           xcrun simctl boot "$ID" && xcrun simctl bootstatus "$ID" -b > /dev/null
           xcrun simctl install "$ID" build-ios/Build/Products/Debug-iphonesimulator/App.app
