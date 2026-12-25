@@ -35,6 +35,16 @@ Règles communes : pas de fausse urgence, pas de perte punitive (la série est p
 
 **Garde-fous** : si la victoire devient trop facile (plus de 80 % des 3 premières parties gagnées contre Pomme), on garde 0,5 mais pour 2 parties seulement. Si la 4e partie (retour à 6,5) montre une chute nette des parties terminées, on étudie un komi intermédiaire (3,5) pour les parties 4 à 6.
 
+## Décision #744 : Pomme s'ajuste au joueur pendant la partie
+
+**Constat** : des débutants simulés à règles simples ne battent Pomme que 15 ou 16 fois sur 100, même avec le komi à 0,5. Plus de coups au hasard ne suffit pas.
+
+**Décision** : à chaque coup, Pomme regarde si elle mène (ses propres simulations). Derrière, elle joue comme avant. Devant ou presque, elle ne prend plus, ne menace plus, puis joue chez elle. Elle ne se renforce jamais. Cela s'arrête à la 3e victoire contre elle (`VICTOIRES_POMME_INDULGENTE`) : un joueur de sa force gagnerait sinon 39 parties sur 40. Sa description le dit au joueur.
+
+**Résultat** au banc : 54 et 61 victoires sur 100. Mesures et limites : `pomme-indulgente.md`.
+
+**Indicateur** : part des 3 premières parties contre Pomme gagnées (`partie_terminee`, `gagnant`), cible entre 50 % et 80 %, puis 2e partie dans la session.
+
 ## Décision #710 : l'introduction des règles se joue comme une boucle de la minute
 
 **Constat** (test iPhone de Florian, 24/10) : la bulle de Mochi gardait sa consigne après le geste (« pose ta pierre au point vert » sans point vert), les libertés étaient demandées avant d'être montrées, aucun mot ne nommait la notion. Le joueur cherchait le bouton au lieu de jouer : la boucle de la minute (geste, réponse, geste) était cassée.
@@ -43,7 +53,17 @@ Règles communes : pas de fausse urgence, pas de perte punitive (la série est p
 
 **Suite (#715)** : juste après les règles, « Ta première partie » : une mini-partie 5 × 5 où l'on gagne à coup sûr (preuve exhaustive), première capture et victoire fêtées, « Encore une mini-partie ». C'est la boucle de session offerte avant même la première vraie partie.
 
+**Suite (#738)** : « Jamais joué » passe de dix écrans à trois gestes (poser, libertés, capturer), puis un parcours de capture : 5 × 5, 7 × 7, et la partie de découverte en 9 × 9. Détails et preuves : `docs/pedagogie/intro-regles-v2-2026-10.md`, section 6.
+
 **Indicateur** : `intro_regles_finie` ÷ `intro_regles_etape` (index 1), par écran (`index`), puis `mini_partie_finie` (gagnée) et rétention J1. Pas de fausse urgence, pas de perte : un mauvais geste explique et se rejoue.
+
+## Décision #737 : prises graduées et bons coups fêtés
+
+**Constat** : prendre 1 pierre ou 8 donnait presque la même fête, et un bon coup sans prise n'en avait aucune avant la revue.
+
+**Décision** : trois paliers de prise (`palierPrise` : 1 à 2, 3 à 4, 5 pierres et plus) pour le son, la vibration et le goban ; trois bons coups prouvés par les règles (double atari, prise qui sauve, sauvetage), au moins `ECART_BONS_COUPS` (4) demi-coups entre deux. Ni XP, ni hasard. Jamais « le meilleur coup » : seule la revue le sait.
+
+**Indicateur** : parties terminées par actif et 2e partie dans la session, selon le nombre de `bon_coup` de la partie. Les seuils sont des hypothèses à régler avec ces chiffres.
 
 ## Prochains réglages à instruire
 - Courbe des 9 adversaires : un nouveau joueur doit battre Pomme dans ses 3 premières parties et Caillou dans sa première semaine. Mesurée dans `equilibrage.md` (#179) : l'ordre est bon, mais Caillou → Bambou est un mur (proposition P1 : une part de hasard pour Bambou et Renard).

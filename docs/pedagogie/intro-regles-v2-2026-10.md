@@ -77,3 +77,22 @@ Idée : le go qu'on a appris se joue tout de suite, et on gagne. Variante de cap
 - **Mesure** : `mini_partie_commencee` (`rang`), `mini_partie_capture` (`n`, `coups`), `mini_partie_finie` (`gagnee`, `aides`, `coups`, `premiere` ; `abandon` ou `defaite`). Garde-fou comme #160 : si plus de 90 % des mini-parties sont gagnées sans aucune aide, on retire le départ avantageux (passer à un seul coin forcé).
 
 Chaque PR a son issue, sa branche et ses tests ; les captures 390 × 844 avant et après sont dans `docs/design/captures/intro-v2-<n>/`.
+
+## 6. Parcours de capture (#738) : « Jamais joué » en trois gestes
+
+**Problème** : dix écrans de règles avant la première partie. Ko, komi, passer et compte s'apprennent avant d'avoir servi. Florian demande un go plus simple, qu'on aime tout de suite.
+
+**Décision** : « Jamais joué » n'ouvre plus que trois écrans (`ECRANS_GESTES` : poser, libertés, capturer), puis on joue. La même règle, « le premier qui capture N pierres gagne », sur un plateau qui grandit :
+
+| Étape | Plateau | But | Ce qui est nouveau |
+|---|---|---|---|
+| Ta première partie | 5 × 5 | 3 pierres | La capture |
+| Ta deuxième partie | 7 × 7 | 5 pierres | Des pierres collées partagent leurs libertés et se prennent ensemble |
+| Partie de découverte avec Mochi | 9 × 9 | Le territoire | Atari, ko, territoire, passer, compte, expliqués quand ils arrivent |
+
+- « Un peu » (rappel express) et « Revoir les règles » (Apprendre, Aide) gardent les dix écrans.
+- **Preuve du 7 × 7** (`MINI_NIVEAUX[2]`) : en suivant l'aide de Mochi, Noir gagne en 5 coups au plus contre toutes les réponses de Pomme, sur les deux départs (parcours exhaustif, `miniPartie.test.ts`). Un joueur qui pose ses pierres au hasard perd environ une partie sur trois (17 % en 5 × 5).
+- **Mots** : les textes de la mini-partie ne supposent plus le mot « atari », qui n'est pas encore appris.
+- **Récompense** : le 7 × 7 ne donne pas d'XP (pas de nouvelle source) ; la fin n'affiche un gain que s'il existe.
+- **Limite connue** : on ne revient au 7 × 7 qu'en refaisant le parcours ; une entrée dans Apprendre reste à décider.
+- **Mesure** : `intro_regles_finie` ÷ `intro_regles_etape` (index 1) avec `parcours` = `gestes`, à comparer à `complete` d'avant ; passage du niveau 1 au niveau 2 (`mini_partie_commencee`, `niveau`).

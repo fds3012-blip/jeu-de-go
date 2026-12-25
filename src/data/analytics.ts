@@ -134,14 +134,14 @@ export const EVENTS = {
   placementTermine: 'placement_termine',
   placementSaute: 'placement_saute',
   // « Tu connais le go ? » (#523), au tout premier lancement. `connait_go` : `reponse` (`jamais`, `un_peu`, `sait`,
-  // `plus_tard`). Introduction des règles : écran affiché (`intro_regles_etape` : `index` 1 à 8), fin atteinte
+  // `plus_tard`). Introduction des règles : écran affiché (`intro_regles_etape` : `index` 1 à 10, 1 à 3 avec `gestes`), fin atteinte
   // (`intro_regles_finie` : `passees`, écrans passés par « Je sais »), sortie avant la fin (`intro_regles_quittee` :
-  // `index` de l'écran quitté). Les trois portent `parcours` (`complete`, `express` ; pas `version`, propriété commune à tous les événements) et `depuis` (`accueil`, `apprendre`, `aide`).
+  // `index` de l'écran quitté). Les trois portent `parcours` (`gestes`, `complete`, `express` ; pas `version`, propriété commune à tous les événements) et `depuis` (`accueil`, `apprendre`, `aide`).
   connaitGo: 'connait_go',
   introReglesEtape: 'intro_regles_etape',
   introReglesFinie: 'intro_regles_finie',
   introReglesQuittee: 'intro_regles_quittee',
-  // « Ta première partie » (#715), mini-partie 5 × 5 contre Pomme après les règles : commencée (`rang`, 0 la première),
+  // « Ta première partie » (#715), mini-partie contre Pomme après les règles (`niveau` 1 : 5 × 5 ; 2 : 7 × 7) : commencée (`rang`, 0 la première),
   // capture (`n` pierres prises, `coups`), finie (`gagnee`, `aides`, `coups`, `premiere` ; `abandon` si on la quitte).
   miniPartieCommencee: 'mini_partie_commencee',
   miniPartieCapture: 'mini_partie_capture',
@@ -172,6 +172,9 @@ export const EVENTS = {
   coachBulle: 'coach_bulle',
   coachCoupe: 'coach_coupe',
   coachActive: 'coach_active',
+  // Bon coup fêté en partie (#737) : `type` (double-atari, prise-sauve, sauvetage), `coup`, `taille`, `adversaire`.
+  // Jamais la position.
+  bonCoup: 'bon_coup',
   // Notifications dans l'app (#367) : un élément « À faire » touché. `type` : defi, serie, goDuJour, lecon, ami ;
   // `source` : accueil (tuile d'« Aujourd'hui »), onglet (onglet à pastille) ; `attente_h` (défi) :
   // heures depuis le coup de l'adversaire, pour le délai médian de réponse.

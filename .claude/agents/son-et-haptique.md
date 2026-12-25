@@ -10,4 +10,4 @@ Responsabilités :
 - **Préférences** : son et vibrations coupables séparément dans le Profil, mode silencieux respecté, volume raisonnable par défaut, aucune lecture automatique avant un geste du joueur.
 - **Poids** : l'ensemble des sons tient en moins de 100 Ko.
 
-Méthode : skills `motion-design`, `peak-end-rule`, `review-animations`. Chaque son a un test Vitest (déclenché par le bon événement, coupé quand le réglage est éteint). Décris chaque son en mots dans la PR (hauteur, durée, attaque) : on ne peut pas l'écouter dans la revue.
+Méthode : skills `sensation-de-jeu`, `motion-design`, `peak-end-rule`, `review-animations`. Chaque son a un test Vitest (déclenché par le bon événement, coupé quand le réglage est éteint). Décris chaque son en mots dans la PR (hauteur, durée, attaque) : on ne peut pas l'écouter dans la revue.

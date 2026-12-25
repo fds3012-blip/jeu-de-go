@@ -369,6 +369,7 @@ Lumière : `--halo`, un dégradé radial doré en haut de `body` (11 % d'or en s
 - **Barre d'actions** (`.actions`, `IconesActions.tsx`) : sur `--barre`, boutons de 64 px, 5 actions au plus, aides à gauche et décisions à droite séparées par un filet. Désactivé : encre `--muted`, sans voile d'opacité. Appui (#722) : fond `--surface-2`, icône à `scale(.92)`.
 - **Bord de défilement** (#722, `app.css`) : sous un bouton fixe (`.cta` ou `.dock`, hors accueil), un dégradé de `transparent` à `--bg` efface le contenu qui défile au lieu de le couper net. Fonctionnel, pas décoratif ; il ne capte aucun toucher.
 - **Goban** (`Board.tsx`, `board.css`) : bois rendu une seule fois, pierres en symboles SVG, dernier coup marqué d'un anneau clair (sur noire) ou foncé (sur blanche), jamais en vermillon.
+- **Fête d'un coup** (`FeteCoup.tsx`, #737) : posée sur le goban, sans capter le toucher. Anneaux d'or là où tes pierres viennent de prendre (deux vagues dès cinq pierres), pilule d'or « Double atari ! », « Sauvé ! » ou « Belle prise ! ». Un bon coup n'est fêté que si les règles le prouvent (`src/go/bonCoup.ts`). Absente si « Célébrations » est éteint ou les mouvements réduits (la phrase de Mochi reste).
 
 ### Mochi et personnages (`.claude/skills/personnages-go`)
 - **`<Bubble voix="interface">`** : sceau jade de Mochi. L'app te parle : bandeaux, aides, états vides, attentes, confirmations, accueil.
@@ -399,6 +400,7 @@ Lumière : `--halo`, un dégradé radial doré en haut de `body` (11 % d'or en s
 | Pose d'une pierre (échelle 1,12 → 1) | 160 ms (`--duree-pose`) | `--ease-pose` `cubic-bezier(.2,.8,.3,1.2)` |
 | Onglet activé (1,15 → 1) | 160 ms (`--duree-pose`) | `--ease-pose` |
 | Pierres prises / vers le couvercle | 220 ms / 280 ms, 30 ms de décalage | `--ease` |
+| Fête d'un coup (#737) : anneaux d'or des pierres prises / mot et halos du bon coup | 600 ms (`--duree-recompense`), 30 ms de décalage / 1100 ms, finis avant la réponse de l'ordi | `--ease` |
 | Coup interdit (tremblement) | 300 ms | `ease-in-out` |
 | Feuille : entrée / sortie | 200 ms / 160 ms (mouvements réduits : fondu 150 ms) | `--ease` |
 | Pastille XP : entrée / sortie | 220 ms / 160 ms | `cubic-bezier(.23,1,.32,1)` |

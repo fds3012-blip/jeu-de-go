@@ -104,7 +104,7 @@ for (const largeur of [390, 320]) {
     // Feuille « Change » : adversaire et taille du plateau.
     await page.getByRole('button', { name: 'Change' }).click();
     const feuille = page.getByRole('dialog', { name: 'Your opponent' });
-    await expect(feuille.getByText('Plays a bit at random. Perfect for your first game.')).toBeVisible();
+    await expect(feuille.getByText('Goes easier when she’s ahead, until your third win.')).toBeVisible();
     await expect(feuille.getByRole('heading', { name: 'Board size' })).toBeVisible();
     await expect(feuille.getByText('Short games, perfect for learning.')).toBeVisible();
     // #429 : les modes sont sur l'accueil (tuiles), plus dans la feuille.

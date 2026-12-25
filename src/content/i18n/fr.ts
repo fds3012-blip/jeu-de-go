@@ -101,7 +101,7 @@ export const fr = {
 
   // Adversaires : phrase et description (mêmes textes que src/engine/simple.ts, vérifié par un test)
   'adv.pomme.phrase': 'Elle apprend comme toi.',
-  'adv.pomme.description': 'Joue un peu au hasard. Parfait pour ta première partie.',
+  'adv.pomme.description': 'Plus douce quand elle mène, jusqu’à ta troisième victoire.',
   'adv.caillou.phrase': 'Il capture tout ce qui traîne.',
   'adv.caillou.description': 'Capture dès que tu le laisses faire. Protège bien tes pierres.',
   'adv.bambou.phrase': 'Il plie, mais ne rompt jamais.',
