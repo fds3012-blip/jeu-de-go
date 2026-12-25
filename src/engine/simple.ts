@@ -9,6 +9,7 @@ import { traduire } from '../content/i18n';
 import { deadStones } from './dead';
 import { isEye, now, rng, Sim } from './sim';
 import { plausibles } from './ouverture';
+import { coupsIndulgents } from './indulgence';
 
 export { isEye };
 
@@ -34,6 +35,8 @@ export interface EngineOptions {
   accommodant?: boolean;
   /** Passes du joueur depuis le début de la partie, celle-ci comprise (parties accommodantes). Par défaut 1. */
   passesJoueur?: number;
+  /** L'ordi lâche du lest dès qu'il mène ou presque (Pomme, voir src/engine/indulgence.ts). Sans effet s'il est loin derrière. */
+  indulgent?: boolean;
 }
 
 // ---------- Réponse à la passe du joueur (#185) ----------
@@ -274,6 +277,13 @@ export function chooseMoveDetail(pos: Position, niveau: OpponentId | Opponent, o
   const top = cands[0], coup = (move: number): CoupExplique => ({ move, raison: null });
   // Partie terminée : plus rien d'utile à jouer, on passe.
   if (done >= 20 && settled(pos, own, done)) return passer(cands.map(a => a.move));
+  if (opts.indulgent && done >= 20) {
+    // `own` : +1 par simulation où le point finit à Noir, -1 à Blanc. Ramené au joueur au trait, komi compris.
+    const signe = (c === 1 ? 1 : -1) / done;
+    const avance = signe * own.reduce((s, v) => s + v, 0) + (c === 1 ? -komi : komi);
+    const doux = coupsIndulgents(pos, cands.map(a => a.move), avance, p => signe * own[p]);
+    if (doux) return coup(doux[Math.floor(rand() * doux.length)]);
+  }
   // Part de hasard des niveaux faibles.
   if (lvl.hasard > 0 && rand() < lvl.hasard) return coup(cands[Math.floor(rand() * cands.length)].move);
   // Coups urgents (capture, sauvetage) : joués sauf si les simulations les jugent nettement moins bons.
