@@ -53,6 +53,11 @@ export const fr = {
   'accueil.bulle.lecons': { one: 'Bravo pour ta première leçon ! On passe à une vraie partie ?', other: 'Bravo pour tes {n} leçons ! On passe à une vraie partie ?' },
   'accueil.bulle.rejouer': 'Te revoilà ! On rejoue sur le {plateau} ?',
   'accueil.bulle.jouer': 'Une partie sur le {plateau} ? Je t’attends.',
+  // #757 : l'accueil se souvient de la partie de découverte, puis de la dernière partie contre l'ordi.
+  'accueil.bulle.decouverte': 'Tu connais les règles. Une vraie partie ?',
+  'accueil.bulle.gagnee': 'Belle victoire ! On remet ça ?',
+  'accueil.bulle.revanche': 'Tu prends ta revanche ?',
+  'accueil.bulle.dePeu': { one: 'Perdu de {points} point ! Ta revanche ?', other: 'Perdu de {points} points ! Ta revanche ?' },
   // La flamme dit l'état du jour ; Pomme accueille selon le jour (#213). Deux phrases au plus.
   'accueil.bulle.retour.0': 'Te revoilà ! On reprend en douceur ?',
   'accueil.bulle.retour.1': 'Ça fait plaisir de te revoir ! Une partie tranquille sur le {plateau} ?',

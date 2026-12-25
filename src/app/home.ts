@@ -1,11 +1,15 @@
 // Accueil (issues #23 et #40, phase 4) : la réplique de l'adversaire, l'action principale, et l'échelle des adversaires.
 import { fr } from '../ui/typo';
-import { t } from '../content/i18n';
+import { nombre, t } from '../content/i18n';
 import { battu, type Bilan } from './bilan';
 import { estRetour, repliqueDuJour } from './flamme';
 
 /** Historique minimal des parties, gardé en localStorage. `ordi` : parties contre l'ordi lancées (#160, voir equilibrage.ts). */
-export interface Parties { n: number; dernier?: string; ordi?: number }
+/**
+ * `fin` (#757) : écart de la dernière partie finie contre `dernier`, en points, vu du joueur (négatif : perdue) ; absent
+ * après un abandon ou une égalité, et dès qu'une nouvelle partie est lancée.
+ */
+export interface Parties { n: number; dernier?: string; ordi?: number; fin?: number }
 export const PARTIES_KEY = 'go.parties.v1';
 /** Bulle « but du jeu » affichée une seule fois, au début de la première partie contre l'ordi. */
 export const INTRO_KEY = 'go.intro-but.v1';
@@ -30,6 +34,7 @@ export interface Accueil {
  * pour qu'il n'y ait qu'une seule action principale.
  * - Nouveau joueur (aucune partie, aucune leçon) : première pierre au centre.
  * - Leçons faites mais aucune partie : on l'invite à sa première partie.
+ * - Partie de découverte finie (`decouverte`, #757) mais aucune partie contre l'ordi : il a déjà joué, l'accueil le sait.
  * - Joueur qui revient : « Rejouer contre X » si c'est son dernier adversaire et qu'une partie contre lui est finie
  *   (`adv.fini`, #309), sinon « Jouer contre X ».
  */
@@ -53,7 +58,18 @@ export interface Jour {
  *   compte à rebours. Le bouton dit déjà la partie (#236, N4) ; la bulle dit ce qui change d'un jour à l'autre.
  * Sans Go du jour connu, la bulle invite à la partie, comme le bouton.
  */
-function bulleDuJour(jour: Jour, rejouer: boolean, plateau: string): string {
+/** #757 : pendant les premières parties contre l'ordi, l'adversaire se souvient de la dernière au lieu de l'état du jour. */
+const PARTIES_SOUVENIR = 3;
+/** Défaite « de peu » : on dit l'écart, il donne envie de rejouer. Au-delà, on ne le remue pas. */
+const ECART_DE_PEU = 10;
+
+function souvenir(p: Parties): string | null {
+  if (p.fin === undefined || (p.ordi ?? p.n) > PARTIES_SOUVENIR) return null;
+  if (p.fin > 0) return t('accueil.bulle.gagnee');
+  return -p.fin <= ECART_DE_PEU ? t('accueil.bulle.dePeu', { n: -p.fin, points: nombre(-p.fin) }) : t('accueil.bulle.revanche');
+}
+
+function bulleDuJour(jour: Jour, rejouer: boolean, plateau: string, passe: string | null): string {
   if (estRetour(jour.absence)) {
     return repliqueDuJour([
       () => t('accueil.bulle.retour.0'),
@@ -61,15 +77,20 @@ function bulleDuJour(jour: Jour, rejouer: boolean, plateau: string): string {
       () => t('accueil.bulle.retour.2'),
     ], jour.numero)();
   }
+  if (passe) return passe;
   if (jour.duJourFait) return t('accueil.etat.fait');
   if (jour.titreDuJour === undefined) return t(rejouer ? 'accueil.bulle.rejouer' : 'accueil.bulle.jouer', { plateau });
   const serie = Math.floor(jour.serie ?? 0);
   return serie > 0 ? t('accueil.etat.serie', { n: serie, suivant: serie + 1 }) : t('accueil.etat.nouveau');
 }
 
-export function accueil(parties: Parties, lecons: number, adv: { id: string; nom: string; fini?: boolean }, taille: number, jour?: Jour): Accueil {
+export function accueil(parties: Parties, lecons: number, adv: { id: string; nom: string; fini?: boolean }, taille: number, jour?: Jour, decouverte = false): Accueil {
   const plateau = `${taille}\u00A0×\u00A0${taille}`; // insécables : « 9 × 9 » ne se coupe pas
   if (parties.n === 0) {
+    if (decouverte) {
+      const jouer = t('accueil.cta.jouer', { nom: adv.nom });
+      return { nouveau: false, cta: jouer, ctaNom: jouer, bulle: fr(t('accueil.bulle.decouverte')) };
+    }
     // Le nom de l'adversaire est déjà juste au-dessus, en grand, et son sceau est dans le bouton.
     const cta = t('accueil.cta.premiere');
     const ctaNom = t('accueil.cta.premiereNom', { nom: adv.nom });
@@ -84,7 +105,7 @@ export function accueil(parties: Parties, lecons: number, adv: { id: string; nom
     nouveau: false,
     cta,
     ctaNom: cta,
-    bulle: fr(jour ? bulleDuJour(jour, rejouer, plateau) : t(rejouer ? 'accueil.bulle.rejouer' : 'accueil.bulle.jouer', { plateau })),
+    bulle: fr(jour ? bulleDuJour(jour, rejouer, plateau, rejouer ? souvenir(parties) : null) : t(rejouer ? 'accueil.bulle.rejouer' : 'accueil.bulle.jouer', { plateau })),
   };
 }
 

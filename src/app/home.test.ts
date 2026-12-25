@@ -64,6 +64,35 @@ describe('accueil', () => {
   });
 });
 
+describe('l’accueil se souvient (#757)', () => {
+  const pomme = { id: 'pomme', nom: 'Pomme', fini: true };
+  const jour = { numero: 90, absence: 0, duJourFait: false, titreDuJour: 'Prends le ko' };
+  const bulle = (p: Parameters<typeof accueil>[0], j = jour) => accueil(p, 0, pomme, 9, j).bulle.replace(/\s/g, ' ');
+
+  it('après la partie de découverte : plus de « première partie », une vraie partie contre Pomme', () => {
+    const h = accueil({ n: 0 }, 0, { ...pomme, fini: false }, 9, jour, true);
+    expect(h).toMatchObject({ nouveau: false, cta: 'Jouer contre Pomme', ctaNom: 'Jouer contre Pomme' });
+    expect(h.bulle).toContain('Tu connais les règles.');
+  });
+  it('après une défaite : la revanche, avec l’écart seulement s’il est petit', () => {
+    expect(bulle({ n: 1, ordi: 1, dernier: 'pomme', fin: -6.5 })).toBe('Perdu de 6,5 points ! Ta revanche ?');
+    expect(bulle({ n: 1, ordi: 1, dernier: 'pomme', fin: -0.5 })).toContain('0,5 point !');
+    expect(bulle({ n: 1, ordi: 1, dernier: 'pomme', fin: -40 })).toBe('Tu prends ta revanche ?');
+  });
+  it('après une victoire : bravo, et on remet ça', () => {
+    expect(bulle({ n: 2, ordi: 2, dernier: 'pomme', fin: 12 })).toContain('Belle victoire !');
+  });
+  it('l’état du jour revient après 3 parties, sans écart gardé, ou contre un autre adversaire', () => {
+    const etat = 'Nouveau Go du jour.';
+    expect(bulle({ n: 4, ordi: 4, dernier: 'pomme', fin: -6.5 })).toBe(etat);
+    expect(bulle({ n: 1, ordi: 1, dernier: 'pomme' })).toBe(etat);
+    expect(bulle({ n: 1, ordi: 1, dernier: 'caillou', fin: -6.5 })).toBe(etat);
+  });
+  it('après une absence, l’accueil chaleureux passe avant', () => {
+    expect(bulle({ n: 1, ordi: 1, dernier: 'pomme', fin: -6.5 }, { ...jour, absence: 5 })).not.toContain('revanche');
+  });
+});
+
 describe('échelle des adversaires', () => {
   const ouverts = (b: Bilan) => echelle(OPPONENTS, b).filter(e => e.ouvert).map(e => e.adv.id);
 

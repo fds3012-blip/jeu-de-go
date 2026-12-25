@@ -51,7 +51,7 @@
 .scene-cadre .board-wrap { box-shadow: none; margin-bottom: 0; }
 
 /* ---------- Adversaire : portrait, nom et réplique, sous le plateau ---------- */
-.adversaire { display: flex; align-items: center; gap: 12px; margin-top: var(--space-2); }
+.adversaire { display: flex; align-items: center; gap: 12px; margin: var(--space-2) 0; }
 .adversaire .portrait { filter: drop-shadow(0 4px 8px rgba(0, 0, 0, .25)); }
 .adversaire-texte { min-width: 0; flex: 1; }
 .adversaire-identite { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 10px; } /* #121 */
