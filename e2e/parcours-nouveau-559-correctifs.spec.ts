@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { jouer, passerJusquAuScore, plateau, toucher, toucherCta } from './plateau';
+import { ouvrirReglesCompletes } from './regles';
 
 // #559 : correctifs du parcours du nouveau joueur (docs/qa/parcours-nouveau-2026-10.md), un test par défaut corrigé.
 // Le bug « Rejouer » et la fête de niveau a son propre fichier : e2e/rejouer-fete-559.spec.ts.
@@ -71,8 +72,7 @@ test('P-2 bis : 320 × 568, règles en 10 gestes : « Revoir » visible sans dé
     storageState: { cookies: [], origins: [{ origin: baseURL!, localStorage: [{ name: 'go.consentement.v1', value: 'refuse' }] }] } });
   const page = await ctx.newPage();
   await page.goto('/');
-  await page.getByRole('button', { name: 'Jamais joué' }).click();
-  await expect(plateau(page, 7)).toBeVisible();
+  await ouvrirReglesCompletes(page);
   await toucher(page, 'C3', 7); // écran 1 (plateau, #712)
   await page.locator('.lecon-actions').getByRole('button', { name: 'Continuer' }).click();
   await toucher(page, 'D4', 7); await toucher(page, 'D4', 7);

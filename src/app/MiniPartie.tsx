@@ -2,8 +2,9 @@
 // gagne. Le go qu'on vient d'apprendre se joue tout de suite, et on gagne : Pomme a laissé des pierres en atari (Mochi le
 // dit), elle joue au hasard, et le « coup de pouce » de Mochi montre un coup (src/content/miniPartie.ts, prouvé par
 // miniPartie.test.ts : suivre l'aide gagne contre toutes les réponses de Pomme).
+// Parcours de capture (« Jamais joué ») : `niveau` 2 rejoue la même règle en 7 × 7, 5 pierres à prendre.
 //
-// Même grammaire que le lecteur de leçon (Lecon.tsx) : la barre (quitter, les trois pierres à prendre), le plateau, la
+// Même grammaire que le lecteur de leçon (Lecon.tsx) : la barre (quitter, les pierres à prendre), le plateau, la
 // pastille des pierres prises par Pomme (seulement quand il y en a), Mochi qui parle, puis une seule action quand il en
 // faut une. Jamais d'attente sans retour : la pierre de Pomme arrive après une courte pause, Mochi dit qu'elle réfléchit.
 // Récompenses sobres : première capture (la pierre tombe, Mochi content, un point s'allume), victoire (fête de la fin
@@ -11,7 +12,7 @@
 //
 // Chargé avec l'introduction (src/app/ecrans.ts) : rien dans le JS initial.
 import { useEffect, useRef, useState } from 'react';
-import { MINI_AIDE_APRES, MINI_CAPTURES, MINI_POMME_MS, MINI_TAILLE, aideMini, departMini, pommeJoue } from '../content/miniPartie';
+import { MINI_AIDE_APRES, MINI_NIVEAUX, MINI_POMME_MS, aideMini, departMini, pommeJoue, type NiveauMini } from '../content/miniPartie';
 import { Board, type BoardMarks } from '../ui/Board';
 import { PortraitMochi, type HumeurMochi } from '../ui/Portrait';
 import { Marque, Retour } from '../ui/Lecteur';
@@ -38,6 +39,8 @@ export interface ResultatMini {
   gagnee: boolean;
   aides: number;
   coups: number;
+  /** Cette victoire a payé son XP (première victoire de l'appareil seulement) : la fin ne montre un gain que s'il existe. */
+  xp: boolean;
   /** Série du jour allumée par cette victoire (première victoire de l'appareil seulement), sinon `null`. */
   serie: ReturnType<typeof avancementDuJour>;
 }
@@ -45,6 +48,8 @@ export interface ResultatMini {
 interface Props {
   /** Nom de l'adversaire (Pomme). */
   nom: string;
+  /** Niveau du parcours de capture : 1 (5 × 5, 3 pierres) ou 2 (7 × 7, 5 pierres). */
+  niveau: NiveauMini;
   /** 0 : la première mini-partie ; 1 et plus : « Encore une mini-partie » ou « Réessayer ». */
   rang: number;
   confirmTouch: boolean;
@@ -60,11 +65,12 @@ interface Props {
 type Phase = 'noir' | 'pomme' | 'perdue';
 type Parole = { texte: string; ton: 'neutre' | 'juste' | 'revoir'; n: number };
 
-export function MiniPartie({ nom, rang, confirmTouch, parcours, depuis, onFin, onReessayer, onQuitter }: Props) {
-  const [pos, setPos] = useState<Position>(() => departMini(rang));
+export function MiniPartie({ nom, niveau, rang, confirmTouch, parcours, depuis, onFin, onReessayer, onQuitter }: Props) {
+  const { taille, captures } = MINI_NIVEAUX[niveau];
+  const [pos, setPos] = useState<Position>(() => departMini(rang, niveau));
   const [dernier, setDernier] = useState<number | null>(null);
   const [phase, setPhase] = useState<Phase>('noir');
-  const [parole, setParole] = useState<Parole>(() => ({ texte: t('mini.debut', { nom }), ton: 'neutre', n: 0 }));
+  const [parole, setParole] = useState<Parole>(() => ({ texte: t(niveau === 1 ? 'mini.debut' : 'mini.debut2', { nom, n: captures }), ton: 'neutre', n: 0 }));
   const [aide, setAide] = useState<{ p: number } | null>(null);
   const [shake, setShake] = useState<{ p: number; n: number } | null>(null);
   /** Dernier coup refusé (suicide, ko) : le point est barré jusqu'au coup suivant. */
@@ -74,9 +80,9 @@ export function MiniPartie({ nom, rang, confirmTouch, parcours, depuis, onFin, o
   const titre = useTitreFocus();
 
   useEffect(() => {
-    track(EVENTS.miniPartieCommencee, { rang, parcours, depuis });
+    track(EVENTS.miniPartieCommencee, { niveau, rang, parcours, depuis });
     const st = stats.current;
-    return () => { if (!st.finie) track(EVENTS.miniPartieFinie, { gagnee: false, abandon: true, aides: st.aides, coups: st.coups, rang }); };
+    return () => { if (!st.finie) track(EVENTS.miniPartieFinie, { gagnee: false, abandon: true, aides: st.aides, coups: st.coups, niveau, rang }); };
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   const dire = (texte: string, ton: Parole['ton'] = 'neutre') => setParole(p => ({ texte, ton, n: p.n + 1 }));
@@ -86,7 +92,7 @@ export function MiniPartie({ nom, rang, confirmTouch, parcours, depuis, onFin, o
     if (!a) return;
     stats.current.aides++;
     setAide({ p: a.p });
-    dire(t(`mini.aide.${a.type}` as 'mini.aide.capture'));
+    dire(t(`mini.aide.${a.type}` as 'mini.aide.capture', { n: a.gain }));
     if (!auto) hapticStone();
   }
 
@@ -97,7 +103,7 @@ export function MiniPartie({ nom, rang, confirmTouch, parcours, depuis, onFin, o
       if (r === 'suicide' || r === 'ko') { playFail(); hapticIllegal(); setShake(s => ({ p, n: (s?.n ?? 0) + 1 })); setRefus(p); dire(t(`mini.refus.${r}`), 'revoir'); }
       return;
     }
-    playStone(p, MINI_TAILLE); hapticStone();
+    playStone(p, taille); hapticStone();
     stats.current.coups++;
     setAide(null); setRefus(null);
     setPos(r); setDernier(p);
@@ -105,13 +111,13 @@ export function MiniPartie({ nom, rang, confirmTouch, parcours, depuis, onFin, o
     if (gain > 0) {
       stats.current.sansCapture = 0;
       playCapture(gain);
-      if (total < MINI_CAPTURES) {
+      if (total < captures) {
         playSuccess(); hapticSuccess();
-        track(EVENTS.miniPartieCapture, { n: total, coups: stats.current.coups, rang });
-        dire(t(total === 1 ? 'mini.capture1' : gain > 1 ? 'mini.captureDouble' : 'mini.capture2'), 'juste');
+        track(EVENTS.miniPartieCapture, { n: total, coups: stats.current.coups, niveau, rang });
+        dire(t(gain > 2 ? 'mini.captureGroupe' : gain === 2 ? 'mini.captureDouble' : total === 1 ? 'mini.capture1' : total === 2 ? 'mini.capture2' : 'mini.captureEncore', { n: captures - total }), 'juste');
       }
     } else { stats.current.sansCapture++; dire(t('mini.reflechit', { nom })); }
-    if (total >= MINI_CAPTURES) { gagner(); return; }
+    if (total >= captures) { gagner(); return; }
     setPhase('pomme');
   }
 
@@ -123,15 +129,15 @@ export function MiniPartie({ nom, rang, confirmTouch, parcours, depuis, onFin, o
       const r = play(pos, q) as Position;
       const prises = r.captures[2] - pos.captures[2];
       setPos(r); setDernier(q);
-      if (q >= 0) playStone(q, MINI_TAILLE, true);
+      if (q >= 0) playStone(q, taille, true);
       if (prises > 0) playCapture(prises);
-      if (r.captures[2] >= MINI_CAPTURES) {
+      if (r.captures[2] >= captures) {
         stats.current.finie = true;
-        track(EVENTS.miniPartieFinie, { gagnee: false, defaite: true, aides: stats.current.aides, coups: stats.current.coups, rang });
-        setPhase('perdue'); dire(t('mini.perdue', { nom })); return;
+        track(EVENTS.miniPartieFinie, { gagnee: false, defaite: true, aides: stats.current.aides, coups: stats.current.coups, niveau, rang });
+        setPhase('perdue'); dire(t('mini.perdue', { nom, n: r.captures[2] })); return;
       }
       setPhase('noir');
-      if (prises > 0) dire(t('mini.prise', { nom }), 'revoir');
+      if (prises > 0) dire(t('mini.prise', { nom, n: prises }), 'revoir');
       else if (stats.current.sansCapture >= MINI_AIDE_APRES) montrerAide(true, r);
       else if (stats.current.sansCapture > 0) dire(t('mini.encore'));
     }, reduit ? 120 : MINI_POMME_MS);
@@ -149,15 +155,15 @@ export function MiniPartie({ nom, rang, confirmTouch, parcours, depuis, onFin, o
       const avant = readLocal<Serie | null>(SERIE_KEY, null);
       serie = avancementDuJour(avant, validerDefi('lecon').serie, numeroDuJour(new Date()));
     }
-    track(EVENTS.miniPartieFinie, { gagnee: true, aides: stats.current.aides, coups: stats.current.coups, premiere: !deja, rang });
-    onFin({ gagnee: true, aides: stats.current.aides, coups: stats.current.coups, serie });
+    track(EVENTS.miniPartieFinie, { gagnee: true, aides: stats.current.aides, coups: stats.current.coups, premiere: !deja, niveau, rang });
+    onFin({ gagnee: true, aides: stats.current.aides, coups: stats.current.coups, xp: !deja, serie });
   }
 
   function passer() {
-    onFin({ gagnee: false, aides: stats.current.aides, coups: stats.current.coups, serie: null });
+    onFin({ gagnee: false, aides: stats.current.aides, coups: stats.current.coups, xp: false, serie: null });
   }
 
-  const prises = pos.captures[1];
+  const prises = Math.min(captures, pos.captures[1]);
   const marks: BoardMarks = { last: dernier, conseil: aide ? [aide.p] : undefined, mistake: refus ?? undefined };
   const humeur: HumeurMochi = parole.ton === 'revoir' ? 'pensif' : parole.ton === 'juste' ? 'content' : 'neutre';
   const classeBulle = ['bubble', 'mochi-bulle', parole.ton !== 'neutre' && `verdict verdict-${parole.ton}`].filter(Boolean).join(' ');
@@ -167,23 +173,23 @@ export function MiniPartie({ nom, rang, confirmTouch, parcours, depuis, onFin, o
       <div className="lecteur-tete">
         <Retour label={t('mini.quitter')} onClick={onQuitter} />
         <div className="lecteur-nom lecteur-nom-lecon">
-          <div className="etapes" role="progressbar" aria-label={t('mini.progres')} aria-valuemin={0} aria-valuemax={MINI_CAPTURES} aria-valuenow={prises}
-            aria-valuetext={t('mini.progresTexte', { n: prises, total: MINI_CAPTURES })}>
-            {etatsPoints(MINI_CAPTURES, prises).map((e, i) => <span key={i} className={e === 'avenir' ? undefined : e} />)}
+          <div className="etapes" role="progressbar" aria-label={t('mini.progres')} aria-valuemin={0} aria-valuemax={captures} aria-valuenow={prises}
+            aria-valuetext={t('mini.progresTexte', { n: prises, total: captures })}>
+            {etatsPoints(captures, prises).map((e, i) => <span key={i} className={e === 'avenir' ? undefined : e} />)}
           </div>
-          <h2 className="lecteur-titre" ref={titre} tabIndex={-1}><span>{fr(t('mini.titre'))}</span></h2>
+          <h2 className="lecteur-titre" ref={titre} tabIndex={-1}><span>{fr(t(niveau === 1 ? 'mini.titre' : 'mini.titre2'))}</span></h2>
         </div>
       </div>
 
       <div className="lecteur-plateau">
         <div className="plateau-cadre">
-          <Board lieu="lecon" size={MINI_TAILLE} board={pos.board} interactive={phase === 'noir'} confirmTouch={confirmTouch} onPlay={onPlay}
+          <Board lieu="lecon" size={taille} board={pos.board} interactive={phase === 'noir'} confirmTouch={confirmTouch} onPlay={onPlay}
             marks={marks} shake={shake} versCouvercles noms={{ 2: nom }} />
         </div>
       </div>
 
       {/* Les pierres prises par Pomme, seulement quand il y en a (un zéro ne dit rien). */}
-      {pos.captures[2] > 0 && <p className="notion" data-testid="mini-prises-pomme" aria-label={`${t('mini.prisesPomme', { nom })} : ${pos.captures[2]} / ${MINI_CAPTURES}`}><span>{nom}</span><b>{pos.captures[2]} / {MINI_CAPTURES}</b></p>}
+      {pos.captures[2] > 0 && <p className="notion" data-testid="mini-prises-pomme" aria-label={`${t('mini.prisesPomme', { nom })} : ${pos.captures[2]} / ${captures}`}><span>{nom}</span><b>{pos.captures[2]} / {captures}</b></p>}
 
       <div className="mochi-zone">
         <PortraitMochi humeur={humeur} decoratif className="mochi-portrait" />

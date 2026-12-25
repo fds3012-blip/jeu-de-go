@@ -1,7 +1,7 @@
 // #523 : preuve de l'introduction des règles (src/content/introRegles.ts). Chaque position est rejouée avec le moteur
 // de règles : libertés, captures, suicide interdit, ko interdit, score. Chaque chiffre et chaque coordonnée écrits dans
 // les phrases (français et anglais) sont recalculés ici : changer une position sans changer sa phrase fait échouer ce test.
-import { COLONNE_ET_LIGNE, CROISEMENT_NOM, ECRANS, etapesIntro, KOMI_INTRO, LIBERTES_D4, leconIntro, motsIntro, NOTIONS, POSITIONS, PRISONNIERS, TERRITOIRE_NOIR } from '../content/introRegles';
+import { COLONNE_ET_LIGNE, CROISEMENT_NOM, ECRANS, ECRANS_GESTES, etapesIntro, KOMI_INTRO, LIBERTES_D4, leconIntro, motsIntro, NOTIONS, POSITIONS, PRISONNIERS, TERRITOIRE_NOIR } from '../content/introRegles';
 import { imageDuGeste, imagesDemo } from '../content/demo';
 import { traduire, type Cle } from '../content/i18n/secondaires';
 import { KOMI_NORMAL } from '../app/equilibrage';
@@ -88,6 +88,19 @@ describe('introduction des règles : forme', () => {
       const images = imagesDemo(s.rows, s.demo);
       expect(images.length).toBeGreaterThan(1);
       if (s.geste) expect(imageDuGeste(s.rows, s.demo, [], s.geste)).toBeGreaterThanOrEqual(0);
+    }
+  });
+
+  it('« Jamais joué » : trois gestes (poser, libertés, capturer), les mêmes écrans que la version complète', () => {
+    expect(ECRANS_GESTES).toEqual(['a', 'b', 'c']);
+    expect(etapesIntro('gestes')).toEqual([ecran('a'), ecran('b'), ecran('c')]);
+    expect(motsIntro('gestes')).toEqual(['Tour de jeu', 'Liberté', 'Capture']);
+  });
+
+  it('ce qui suit les trois gestes ne suppose pas un mot qui n’y est pas appris (atari, ko, komi)', () => {
+    for (const dire of [fr, en]) {
+      const textes = ['mini.debut', 'mini.debut2', 'mini.encore', 'mini.prise', 'mini.aide.sauve', 'mini.aide.capture', 'intro.fin.niveau1Texte', 'intro.fin.niveau2Texte', 'intro.fin.gestesTexte'].map(c => dire(c));
+      for (const t of textes) expect(t).not.toMatch(/\b(atari|ko|komi)\b/i);
     }
   });
 

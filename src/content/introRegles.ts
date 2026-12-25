@@ -44,12 +44,19 @@ export const KOMI_INTRO = 6.5;
 export const ECRANS = ['i', 'a', 'g', 'b', 'c', 'd', 'e', 'f', 'j', 'h'] as const;
 export const NOTIONS = ['plateau', 'poser', 'territoire', 'libertes', 'capturer', 'atari', 'suicide', 'ko', 'passer', 'fin'] as const;
 type Lettre = typeof ECRANS[number];
+/**
+ * « Jamais joué » : trois gestes seulement (poser, libertés, capturer), puis on joue. Le reste (territoire, atari, ko,
+ * passer, compte) arrive quand il sert : dans la partie de découverte avec Mochi, ou par « Revoir les règles ».
+ */
+export const ECRANS_GESTES: readonly Lettre[] = ['a', 'b', 'c'];
+/** Les écrans d'une version, dans l'ordre. */
+export const ecransDe = (version: VersionIntro): readonly Lettre[] => (version === 'gestes' ? ECRANS_GESTES : ECRANS);
 
 /** Texte d'une clé `intro.*` (toutes sans variable). */
 const texte = (cle: string) => (t as unknown as (c: string) => string)(cle);
 
 /** Le mot du go que chaque écran enseigne (#710), en étiquette au-dessus de Mochi : `intro.<lettre>.mot`. */
-export const motsIntro = (): string[] => ECRANS.map(l => texte(`intro.${l}.mot`));
+export const motsIntro = (version: VersionIntro = 'complete'): string[] => ecransDe(version).map(l => texte(`intro.${l}.mot`));
 
 /** Écran plateau (#712) : le croisement à toucher, et la colonne et la ligne qui s'allument ensuite (13 croisements). */
 export const CROISEMENT_NOM = 'C3';
@@ -59,7 +66,8 @@ export const COLONNE_ET_LIGNE = [...COLONNE_C, ...LIGNE_3.filter(l => l !== CROI
 
 /**
  * Étapes de l'introduction. Version express (« Un peu ») : mêmes positions et mêmes gestes, phrases plus courtes ;
- * chaque écran se passe aussi d'un toucher « Je sais » (src/app/IntroRegles.tsx).
+ * chaque écran se passe aussi d'un toucher « Je sais » (src/app/IntroRegles.tsx). Version « gestes » (« Jamais joué ») :
+ * les phrases de la version complète, sur trois écrans.
  *
  * Principe (#710) : expliquer, puis faire, et la bulle décrit toujours l'écran tel qu'il est.
  * - `text` : avant le geste ; `demande` (geste `apres`) : une fois la démonstration finie, la demande ; `fait` : une fois
@@ -89,7 +97,7 @@ export function etapesIntro(version: VersionIntro, confirmer = true): LessonStep
     h: { kind: 'quiz', rows: POSITIONS.fin, terr: true, choices: [texte('intro.h.noir'), texte('intro.h.blanc')], answer: 0,
       text: dit('h', 'texte'), ok: texte('intro.h.ok'), no: texte('intro.h.no') },
   };
-  return ECRANS.map(l => parLettre[l]);
+  return ecransDe(version).map(l => parLettre[l]);
 }
 
 /** L'introduction, sous forme de leçon hors du chemin (jouée par le lecteur des leçons). */

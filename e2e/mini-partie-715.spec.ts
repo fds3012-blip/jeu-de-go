@@ -35,7 +35,7 @@ async function tient(page: Page, largeur: number, etat = '') {
 test('première partie : capture, coup de pouce, victoire, XP une seule fois, encore une mini-partie', async ({ browser, baseURL }) => {
   const { ctx, page } = await versLaMiniPartie(browser, baseURL!);
   await expect(page.locator('.lecteur-titre')).toHaveText('Ta première partie');
-  await expect(bulle(page)).toContainText('Pomme a laissé des pierres en atari. Capture-en 3 avant qu’elle t’en prenne 3.');
+  await expect(bulle(page)).toContainText('Pomme a laissé des pierres avec une seule liberté. Capture-en 3 avant qu’elle t’en prenne 3.');
   await expect(page.locator('.etapes')).toHaveAttribute('aria-valuenow', '0');
   await expect(page.getByRole('button', { name: 'Un coup de pouce' })).toBeVisible();
   await expect(page.getByTestId('mini-prises-pomme')).toHaveCount(0); // un zéro ne dit rien
@@ -51,7 +51,8 @@ test('première partie : capture, coup de pouce, victoire, XP une seule fois, en
 
   // Le coup de pouce montre un point, annoncé comme tel ; le jouer capture.
   await page.getByRole('button', { name: 'Un coup de pouce' }).click();
-  await expect(bulle(page)).toContainText('Un coup de pouce : jouer sur le point marqué capture une pierre.');
+  // Une pierre, ou deux si Pomme vient de prolonger un coin.
+  await expect(bulle(page)).toContainText(/Un coup de pouce\s: jouer sur le point marqué capture (une pierre|2 pierres)\./);
   await jouer(page, await coupDeLAide(page), 5);
   // Si Pomme a prolongé un coin, l'aide prend deux pierres d'un coup et la partie est déjà gagnée.
   await expect(page.locator('.etapes').or(page.getByTestId('fin-intro'))).toBeVisible();
