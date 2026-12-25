@@ -72,7 +72,7 @@ jobs:
             kill -0 %1 2> /dev/null || { echo "L'émulateur s'est arrêté"; break; }
           done
           grep -E 'ESSAI-NATIF|Capacitor/Console.*(Error|Refused)|FATAL EXCEPTION|chromium.*Refused' logcat.txt | cut -c1-400 || true
-          grep -q 'ESSAI-NATIF OK' logcat.txt || { tail -30 emulateur.log; tail -30 logcat.txt | cut -c1-300; }
+          grep -q 'ESSAI-NATIF OK' logcat.txt || { tail -30 emulateur.log; tail -30 logcat.txt | cut -c1-300; exit 1; }
           grep -q 'ESSAI-NATIF OK' logcat.txt
       # Lisible sans télécharger le fichier joint : base64 -d.
       - name: Capture d'écran, en base64
