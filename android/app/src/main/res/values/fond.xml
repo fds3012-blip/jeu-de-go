@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Fond derrière les barres du téléphone : `--washi` (src/ui/tokens.css) ; en sombre, values-night/fond.xml. -->
+    <color name="fond">#EFE8DC</color>
+</resources>

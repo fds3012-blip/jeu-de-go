@@ -2,7 +2,7 @@
 
 Le site et les deux applications partagent le même code. Capacitor 9 met une copie du site dans une application iPhone et une application Android, avec les vibrations, le partage et le bouton retour du téléphone.
 
-État au 25/12/2026 : la CI compile les deux projets sans signature et les démarre dans un simulateur. Rien n'est envoyé aux stores, aucun compte n'existe.
+État au 25/12/2026 : la CI compile les deux projets sans signature, les démarre dans un simulateur, et KataGo y répond. Rien n'est envoyé aux stores, aucun compte n'existe.
 
 ## Construire
 

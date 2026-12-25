@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- `--sumi` (src/ui/tokens.css). -->
+    <color name="fond">#1C1916</color>
+</resources>
