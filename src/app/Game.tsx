@@ -2,8 +2,8 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Board } from '../ui/Board';
 import { Avatar, Bandeau, BarreActions, BarreAvantage, ChoixMochi, Coach, CompteurIndices, Icone, Interrupteur, ListeCoups } from '../ui/Partie';
 import { groupAt, handicapPoints, newPosition, play, type Position } from '../go/rules';
-import { playAtari, playCapture, playDefeat, playIllegal, playStone, playVictory } from '../ui/sound';
-import { hapticAtari, hapticCapture, hapticDefeat, hapticIllegal, hapticStone, hapticVictory } from '../ui/haptics';
+import { playAtari, playCapture, playDefeat, playIllegal, playStone, playSuccess, playVictory } from '../ui/sound';
+import { hapticAtari, hapticDefeat, hapticIllegal, hapticStone, hapticSuccess, hapticVictory } from '../ui/haptics';
 import { handicapDe, score, type Rules } from '../go/score';
 import { toLabel } from '../go/coords';
 import { analyseConseil, bestMove, bestMoveExplique, estimateLead, estimateTerritoire, forceInitiale, niveauGuide, PERIODE_GUIDEE, proposeComptage, reglerForce, moteurDeLaPartie, type Opponent } from '../engine';
@@ -57,6 +57,10 @@ import { comptageDeSecours, coupDeSecours } from './secoursOrdi';
 // Coach Mochi (#470) : moments clés vérifiés par src/go/coach.ts, 3 bulles au plus par partie.
 import { calqueCoach, choisirMoment, etatCoachInitial, noterMoment, phraseCoach, proprietesBulle, type MomentCoach } from './coach';
 import type { ReglageCoach } from './settings';
+// Prises graduées et bons coups fêtés (#737) : faits prouvés par src/go/bonCoup.ts.
+import { bonCoupAFeter, motBonCoup, phraseBonCoup, type BonCoup } from './bonCoup';
+import { FeteCoup } from '../ui/FeteCoup';
+import { hapticPrise, palierPrise } from '../ui/palierPrise';
 import { BulleCoach } from '../ui/BulleCoach';
 
 // Textes de l'écran passés par `tr` (#167) : français d'origine dans src/content/i18n/fr.ts.
@@ -84,7 +88,7 @@ interface Props {
    */
   onRestart?: () => void;
   fin?: { bilan: ReactNode; mochi: ReactNode; action: ReactNode; onAccueil: () => void; ouvre?: Ouvre };
-  /** Réglage « Célébrations » : carillon, vibration et confettis après une victoire. */
+  /** Réglage « Célébrations » : carillon, vibration et confettis après une victoire ; prises graduées et bons coups (#737). */
   celebrer?: boolean;
   /** Komi vu par l'ordi pour choisir ses coups ; par défaut `komi`. Sert au paramètre de test `?komi=` (voir bilan.ts). */
   aiKomi?: number;
@@ -228,8 +232,10 @@ export function Game({ size, komi, confirmTouch, onExit, opponent: ai, intro, on
   // Ce que le dernier coup du joueur demande à la réponse de l'ordi (#187) : une pause pour fêter sa capture,
   // une réponse plus rapide quand l'ordi doit sauver un groupe en atari.
   const aRepondre = useRef<{ capture: boolean; forcee: boolean }>({ capture: false, forcee: false });
-  // Capture du joueur fêtée (#187) : longueur d'historique et nombre de pierres, pour le « +N » et la phrase de Mochi.
-  const [fete, setFete] = useState<{ len: number; n: number } | null>(null);
+  // Coup du joueur fêté (#187, #737) : longueur d'historique et pierres prises, pour le « +N » et la phrase de Mochi ;
+  // `pris` et `bon` pour la fête posée sur le goban.
+  const [fete, setFete] = useState<{ len: number; n: number; coup: number; pris: number[]; bon: BonCoup | null } | null>(null);
+  const dernierBon = useRef<number | null>(null); // longueur d'historique au dernier bon coup fêté (#737)
   const atarisSubis = useRef(0); // tes groupes mis en atari par l'ordi (leçon de Mochi en fin de partie)
   // Revue de la partie terminée (issue #34) : ouverte ou non (le nombre est gardé pour compatibilité), et SGF de la partie.
   const [relecture, setRelecture] = useState<number | null>(null);
@@ -416,12 +422,22 @@ export function Game({ size, komi, confirmTouch, onExit, opponent: ai, intro, on
     }
     const cap = r.captures[pos.toPlay] - pos.captures[pos.toPlay];
     playStone(p, size); hapticStone();
-    if (cap) { playCapture(cap); hapticCapture(); }
+    const len = history.length + 1;
+    const bon = celebrer ? bonCoupAFeter(pos, r, len, dernierBon.current) : null;
+    if (bon) {
+      dernierBon.current = len;
+      track(EVENTS.bonCoup, { type: bon.type, coup: history.length, taille: size, adversaire: ai?.id ?? 'deux' });
+    }
+    if (cap) { playCapture(cap, celebrer); hapticPrise(celebrer ? cap : 1); }
+    else if (bon) { playSuccess(); hapticSuccess(); }
     const enAtari = metEnAtari(r, p);
     // Ton atari sur l'ordi sonne aussi (#187) ; la vibration reste réservée à l'atari à deux (et à l'atari subi).
-    if (enAtari) playAtari();
-    if (!ai && enAtari) hapticAtari();
-    if (ai) { aRepondre.current = { capture: cap > 0, forcee: enAtari }; setFete(cap ? { len: history.length + 1, n: cap } : null); }
+    // Un bon coup fêté a déjà son son et sa vibration.
+    if (enAtari && !bon) playAtari();
+    if (!ai && enAtari && !bon) hapticAtari();
+    if (ai) aRepondre.current = { capture: cap > 0 || !!bon, forcee: enAtari };
+    const pris = cap ? [...pos.board.keys()].filter(q => pos.board[q] && !r.board[q]) : [];
+    setFete(cap || bon ? { len, n: cap, coup: p, pris, bon } : null);
     setHistory([...history, r]);
     // Premier coup du joueur (#528 : après le premier coup de l'ordi quand il commence, avec un handicap).
     const premierCoup = history.length === debutJoueur;
@@ -433,7 +449,7 @@ export function Game({ size, komi, confirmTouch, onExit, opponent: ai, intro, on
     if (ai) {
       if (cap) { repliquer('captureSubie'); reagir('surpris'); }
       else if (enAtari) repliquer('atariSubi');
-      setMsg(cap ? tr('partie.tuCaptures', { n: cap }) : tr('partie.tuJoues', { point: toLabel(p, size) }));
+      setMsg(bon ? phraseBonCoup(bon, ai.nom) : cap ? tr('partie.tuCaptures', { n: cap }) : tr('partie.tuJoues', { point: toLabel(p, size) }));
     } else {
       const alerte = cap ? null : alerteAtari(pos, r, r.toPlay, history.length + 1);
       setMsg(cap ? tr('partie.campCapture', { camp: camp(pos.toPlay), n: cap }) : alerte ?? tr('partie.campJoue', { camp: camp(r.toPlay), point: toLabel(p, size) }));
@@ -563,7 +579,7 @@ export function Game({ size, komi, confirmTouch, onExit, opponent: ai, intro, on
   }
   /** « Rejouer d'ici » (revue) : la partie reprend, contre le même adversaire, depuis la position choisie. */
   function rejouer(h: Position[]) {
-    coachEtat.current = etatCoachInitial(); setCoachVu(null);
+    coachEtat.current = etatCoachInitial(); setCoachVu(null); dernierBon.current = null; setFete(null);
     token.current++; atarisSubis.current = 0; setIndicesUtilises(0); setQuiMeneUtilises(0); setQuiMene(null); setConseilsUtilises(0); setConseilVu(null);
     reprise.current = h.length > 1;
     setHistory(h); resume(); setResigned(0); setThinking(false); setRelecture(null); setSgf(null);
@@ -571,7 +587,7 @@ export function Game({ size, komi, confirmTouch, onExit, opponent: ai, intro, on
     setMsg(tr(h.length > 1 ? (ai ? 'partie.reprise.ordi' : 'partie.reprise.deux') : ai ? 'partie.nouvelle.ordi' : 'partie.nouvelle.deux'));
   }
   function restart() {
-    coachEtat.current = etatCoachInitial(); setCoachVu(null);
+    coachEtat.current = etatCoachInitial(); setCoachVu(null); dernierBon.current = null; setFete(null);
     token.current++; atarisSubis.current = 0; setIndicesUtilises(0); setQuiMeneUtilises(0); setQuiMene(null); setConseilsUtilises(0); setConseilVu(null);
     reprise.current = false;
     setHistory([depart()]); resume(); setResigned(0); setThinking(false); setRelecture(null);
@@ -754,6 +770,9 @@ export function Game({ size, komi, confirmTouch, onExit, opponent: ai, intro, on
   const calque = coachVisible && !conseilVisible ? calqueCoach(coachVisible.moment, pos) : null;
   // Ta capture reste affichée pendant que Pomme réfléchit (#187) : le « Bravo » ne s'efface qu'à sa réponse.
   const feteVisible = fete && fete.len === history.length && phase === 'play' ? fete : null;
+  // #737 : anneaux et mot sur le goban. Le mot du bon coup d'abord, sinon « Belle prise ! » à partir de cinq pierres.
+  const surGoban = celebrer && feteVisible && !mouvementsReduits() ? feteVisible : null;
+  const grandePrise = !!surGoban && palierPrise(surGoban.n) === 2;
   const pense = phase === 'play' && thinking && !!ai && !feteVisible;
   // #466 : premier toucher au doigt pendant les premiers coups : Mochi dit qu'il faut toucher encore (la pierre fantôme
   // n'est pas une pierre refusée). Plus loin dans la partie, le geste est connu : la phrase du coup reste.
@@ -780,12 +799,14 @@ export function Game({ size, komi, confirmTouch, onExit, opponent: ai, intro, on
           coordonnees={prefs.coordonnees} marks={{ last: prefs.dernierCoup ? pos.lastMove : null, owner: phase === 'score' ? sc.owner : quiMeneVisible?.owner, ownerFondu: !!quiMeneVisible, dead, libs, zone, ouverts: phase === 'play' ? frontieresVisibles(frontieres, history.length, pos.board, size, !!ai) : undefined }} onPlay={onPlay} onFantome={setFantome} shake={shake} versCouvercles noms={ai ? { 2: ai.nom } : undefined} />
         {conseilVisible && <CalqueConseil size={size} zone={conseilVisible.zone} point={conseilVisible.point} board={pos.board} eviter={conseilVisible.modele === 'coup-a-eviter'} />}
         {calque && <CalqueConseil size={size} zone={calque.zone} point={calque.point} board={pos.board} />}
+        {surGoban && <FeteCoup key={surGoban.len} size={size} coup={surGoban.coup} pris={surGoban.pris} halos={surGoban.bon?.pierres ?? []} vagues={grandePrise ? 2 : 1}
+          mot={surGoban.bon ? motBonCoup(surGoban.bon) : grandePrise ? tr('bonCoup.mot.prise') : null} />}
         {quiMeneVisible && <p key={quiMeneVisible.n} className="qui-mene-phrase" aria-hidden="true">{fr(quiMeneVisible.phrase)}</p>}
         {/* Zones d'annonce permanentes (audit web, points 3 et 4) : seul leur texte change, pour être lues à coup sûr. */}
         <p className="sr-only" role="status" data-annonce="qui-mene">{quiMeneVisible ? fr(quiMeneVisible.phrase) : ''}</p>
         <p className="sr-only" aria-live="polite" data-annonce="abandon">{resignArm ? `${tr('partie.action.abandonner')} : ${fr(tr('partie.action.confirmer'))}` : ''}</p>
       </div>
-      {bandeau(1, pos, retourAccueil, phase === 'play' && pos.toPlay === 1, feteVisible && !mouvementsReduits() ? { n: feteVisible.n, k: feteVisible.len } : null)}
+      {bandeau(1, pos, retourAccueil, phase === 'play' && pos.toPlay === 1, ai && feteVisible?.n && !mouvementsReduits() ? { n: feteVisible.n, k: feteVisible.len } : null)}
       {/* Zone de Mochi de hauteur fixe (#187), posée juste sous ton bandeau (v3 : plus de trou entre « Toi » et la bulle) :
           la bulle d'intro garde sa place après le premier coup, le plateau ne bouge pas. */}
       <div className="partie-mochi">

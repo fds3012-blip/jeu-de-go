@@ -66,6 +66,17 @@ describe('sons : chaque événement a le sien', () => {
   }
 });
 
+describe('prises graduées (#737)', () => {
+  const compter = (n: number, fete: boolean) => { sources = 0; playCapture(n, fete); return sources; };
+  it('ta prise sonne plus riche avec sa taille ; celle de l’adversaire ne change pas', () => {
+    setSoundEnabled(true);
+    expect(compter(2, true)).toBe(compter(2, false));
+    expect(compter(3, true)).toBeGreaterThan(compter(3, false));
+    expect(compter(5, true)).toBeGreaterThan(compter(3, true));
+    expect(compter(9, false)).toBe(compter(3, false));
+  });
+});
+
 describe('vibrations : un motif par événement, réglable à part', () => {
   const vibre = vi.fn((_p: number | number[]) => true);
   beforeEach(() => { vibre.mockClear(); vi.stubGlobal('navigator', { vibrate: vibre }); setHapticsEnabled(true); });
