@@ -4,6 +4,7 @@ import { configDefaults, defineConfig } from 'vitest/config';
 import react from '@vitejs/plugin-react';
 import { precacheSw } from './outils/pwa';
 import { prechargerAnglais } from './outils/prechargerAnglais';
+import { casseExacte } from './outils/casseExacte';
 import { pagesApercu } from './outils/apercus';
 import { pagesReferencement } from './outils/referencement/pages';
 import { pluginsSentry, sourcemapVite } from './outils/sentrySourcemaps';
@@ -21,10 +22,11 @@ export default defineConfig(({ mode }) => ({
   // pluginsSentry (#474) : avec SENTRY_AUTH_TOKEN seulement (Vercel), envoie les source maps à Sentry puis les efface de dist/.
   // entetesSecurite (#531) : balise CSP (empreintes des scripts en ligne) dans chaque page de dist/, après les autres ;
   // `vite preview` sert les en-têtes de sécurité de vercel.json (outils/csp.ts).
+  // casseExacte (#767) : `./Direct` et `./direct` restent deux fichiers sur un Mac.
   // preparerNatif (#767) : applications iOS et Android (`--mode natif`), sans les pages ni le service worker du site.
   plugins: mode === 'natif'
-    ? [react(), prechargerAnglais(), preparerNatif()]
-    : [react(), precacheSw(), prechargerAnglais(), pagesApercu(), pagesReferencement(), ...sentry, entetesSecurite()],
+    ? [casseExacte(), react(), prechargerAnglais(), preparerNatif()]
+    : [casseExacte(), react(), precacheSw(), prechargerAnglais(), pagesApercu(), pagesReferencement(), ...sentry, entetesSecurite()],
   ...(mode === 'natif' && { define: { 'import.meta.env.VITE_KATAGO_MODEL_URL': JSON.stringify(adresseReseauNatif()) } }),
   build: {
     outDir: mode === 'natif' ? DOSSIER_NATIF : 'dist',
