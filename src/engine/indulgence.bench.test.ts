@@ -3,15 +3,20 @@
 //   INDULGENCE_BENCH=1 npx vitest run src/engine/indulgence.bench.test.ts
 // Variables : INDULGENCE_PARTIES (60), INDULGENCE_GRAINE (25000), INDULGENCE_TAILLE (9), INDULGENCE_KOMI (0.5),
 // INDULGENCE_DEBUTANTS (noms séparés par des virgules), INDULGENCE_QUAND (« avant » ou « apres »),
-// INDULGENCE_ADVERSAIRE (pomme, ou caillou), INDULGENCE_VICTOIRES (0 : palier de l'adversaire), INDULGENCE_SIMULATIONS (1000 :
+// INDULGENCE_ADVERSAIRE (pomme, caillou, ou bambou : voir les prérequis de echelle.bench.test.ts), INDULGENCE_VICTOIRES (0 : palier de l'adversaire), INDULGENCE_SIMULATIONS (1000 :
 // Caillou à pleine force, bridé pour que le banc se termine ; dans l'app il en fait autant que 600 ms le permettent).
 // Comptage japonais, comme l'app. Simulations en nombre fixe (250, sans plafond de temps) : séries reproductibles.
-import { describe, it } from 'vitest';
+import { readFileSync } from 'node:fs';
+import { beforeAll, describe, it } from 'vitest';
 import { groupAt, newPosition, play, type Color, type Position } from '../go/rules';
 import { score } from '../go/score';
 import { frontieresOuvertes, partieAvancee } from '../go/frontieres';
 import { chooseMoveDetail, opponent, OPPONENTS, type OpponentId } from './simple';
 import { palier } from './indulgence';
+import { bestMoveExplique, setKataGo, type KataGoBackend } from './index';
+import { gunzip, parseNet } from './katago/parse';
+import { TfNet } from './katago/net';
+import { search } from './katago/search';
 import { deadStones } from './dead';
 import { isEye, rng } from './sim';
 
@@ -60,12 +65,23 @@ const DEBUTANTS: Record<string, Joueur> = {
   progres: (pos, graine) => chooseMoveDetail(pos, 'caillou', { komi: KOMI, seed: graine, timeMs: SANS_LIMITE, playouts: 250, hasard: 0.35 }).move,
 };
 
-function partie(noir: Joueur, apres: boolean, graine: number) {
+/** Coup de l'adversaire. KataGo passe par `bestMoveExplique`, comme dans l'app, sans le plafond de temps. */
+async function coupAdverse(pos: Position, opts: Parameters<typeof chooseMoveDetail>[2]): Promise<number> {
+  return (opponent(ADVERSAIRE).katago ? await bestMoveExplique(pos, ADVERSAIRE, opts) : chooseMoveDetail(pos, ADVERSAIRE, opts)).move;
+}
+async function chargerKataGo(): Promise<void> {
+  const tf = await import('@tensorflow/tfjs'), natif = '@tensorflow/tfjs-node';
+  try { await import(/* @vite-ignore */ natif); await tf.setBackend('tensorflow'); } catch { await tf.setBackend('cpu'); }
+  const net = new TfNet(tf, parseNet(await gunzip(new Uint8Array(readFileSync('public/models/g170-b6c96-s175395328-d26788732.bin.gz')))));
+  setKataGo({ info: { state: 'pret' }, analyze: (pos: Position, o: { komi: number; visits: number }) => search(net, pos, { komi: o.komi, visits: o.visits }) } as unknown as KataGoBackend);
+}
+
+async function partie(noir: Joueur, apres: boolean, graine: number) {
   let pos = newPosition(TAILLE), passes = 0, n = 0, passesJoueur = 0;
   while (passes < 2 && n < MAX_COUPS) {
     const g = graine * 1000 + n;
     const m = pos.toPlay === 1 ? noir(pos, g)
-      : chooseMoveDetail(pos, ADVERSAIRE, { komi: KOMI, seed: g, timeMs: SANS_LIMITE, playouts: SIMULATIONS, accommodant: ADVERSAIRE === 'pomme', passesJoueur, ...(apres ? palier(ADVERSAIRE, VICTOIRES) : {}) }).move;
+      : await coupAdverse(pos, { komi: KOMI, seed: g, timeMs: SANS_LIMITE, playouts: SIMULATIONS, accommodant: ADVERSAIRE === 'pomme', passesJoueur, ...(apres ? palier(ADVERSAIRE, VICTOIRES) : {}) });
     if (m === -1) { passes++; if (pos.toPlay === 1) passesJoueur++; } else passes = 0;
     pos = play(pos, m) as Position;
     n++;
@@ -75,11 +91,12 @@ function partie(noir: Joueur, apres: boolean, graine: number) {
 }
 
 describe.skipIf(env.INDULGENCE_BENCH !== '1')('banc : Pomme indulgente', () => {
+  if (opponent(ADVERSAIRE).katago) beforeAll(chargerKataGo, 60_000);
   for (const nom of (env.INDULGENCE_DEBUTANTS ?? Object.keys(DEBUTANTS).join(',')).split(',')) {
     for (const quand of (env.INDULGENCE_QUAND ?? 'avant,apres').split(',')) {
       it(`${nom} contre ${ADVERSAIRE} (${quand})`, async () => {
         const ps = [];
-        for (let i = 0; i < PARTIES; i++) { ps.push(partie(DEBUTANTS[nom], quand === 'apres', GRAINE + i)); await new Promise(r => setTimeout(r, 0)); }
+        for (let i = 0; i < PARTIES; i++) { ps.push(await partie(DEBUTANTS[nom], quand === 'apres', GRAINE + i)); await new Promise(r => setTimeout(r, 0)); }
         const med = (l: number[]) => [...l].sort((a, b) => a - b)[l.length >> 1], moy = (l: number[]) => +(l.reduce((a, b) => a + b, 0) / l.length).toFixed(1);
         console.info(JSON.stringify({ debutant: nom, adversaire: ADVERSAIRE, victoires_avant: VICTOIRES, quand, taille: TAILLE, komi: KOMI, graine: GRAINE, parties: PARTIES, victoires: ps.filter(p => p.gagne).length,
           ecartMedian: med(ps.map(p => p.ecart)), ecartAbsoluMedian: med(ps.map(p => Math.abs(p.ecart))), coups: med(ps.map(p => p.coups)), prises: moy(ps.map(p => p.prises)), perdues: moy(ps.map(p => p.perdues)) }));

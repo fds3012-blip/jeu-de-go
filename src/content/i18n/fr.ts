@@ -110,7 +110,7 @@ export const fr = {
   'adv.caillou.phrase': 'Il capture tout ce qui traîne.',
   'adv.caillou.description': 'Protège tes pierres. Il se renforce à chacune de tes 4 premières victoires.',
   'adv.bambou.phrase': 'Il plie, mais ne rompt jamais.',
-  'adv.bambou.description': 'Joue solide et relie ses pierres. Cherche ses points faibles.',
+  'adv.bambou.description': 'Relie ses pierres. Il se renforce à chacune de tes 4 premières victoires.',
   'adv.renard.phrase': "Il coupe dès que tu t’étires trop.",
   'adv.renard.description': 'Aime couper et attaquer. Garde tes groupes bien reliés.',
   'adv.riviere.phrase': 'Elle se faufile le long des bords.',
