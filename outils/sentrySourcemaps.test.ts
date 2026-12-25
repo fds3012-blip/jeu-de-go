@@ -8,9 +8,10 @@ describe('source maps envoyées à Sentry (#474)', () => {
     // vite.config.ts lit process.env au chargement : rechargé avec et sans jeton.
     vi.resetModules();
     vi.stubEnv('SENTRY_AUTH_TOKEN', '');
-    const sans = (await import('../vite.config')).default as { build?: { sourcemap?: unknown }; plugins?: unknown[] };
+    const config = (await import('../vite.config')).default as (env: { mode: string }) => { build?: { sourcemap?: unknown } };
+    // Le site et les applications iOS et Android (#767).
+    for (const mode of ['production', 'natif']) expect(config({ mode }).build?.sourcemap).toBe(false);
     vi.unstubAllEnvs();
-    expect(sans.build?.sourcemap).toBe(false);
     expect(sourcemapVite({ SENTRY_AUTH_TOKEN: 'sntrys_test' })).toBe('hidden');
   });
 
