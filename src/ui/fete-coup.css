@@ -1,0 +1,26 @@
+/* Fête d'un coup (#737, FeteCoup.tsx) : anneaux d'or sur les pierres prises, mot du bon coup au-dessus de la pierre. */
+.fete-coup { position: absolute; top: 0; left: 0; width: 100%; aspect-ratio: 1; pointer-events: none; z-index: 3; }
+.fete-coup svg { display: block; width: 100%; height: 100%; }
+.fete-halos { opacity: 0; }
+.fete-anneau { opacity: 0; transform-box: fill-box; transform-origin: center; }
+.fete-mot {
+  position: absolute; left: clamp(72px, var(--x), calc(100% - 72px)); transform: translate(-50%, -100%); opacity: 0;
+  padding: var(--space-1) var(--space-3); border-radius: var(--radius-pill); background: var(--recompense); color: var(--on-accent);
+  /* Liseré foncé : la pilule d'or se détache du kaya. */
+  box-shadow: 0 0 0 2px var(--on-accent), 0 6px 14px -4px rgba(0, 0, 0, .5);
+  font-family: var(--font-titre); font-weight: var(--fw-titre); font-size: var(--fs-l); line-height: var(--lh-titre); white-space: nowrap;
+}
+.fete-mot.dessous { transform: translate(-50%, 0); }
+@media (prefers-reduced-motion: no-preference) {
+  .fete-anneau { animation: fete-anneau var(--duree-recompense) var(--ease) both; }
+  .fete-halos { animation: fete-halos 1100ms var(--ease) 80ms both; }
+  /* Fini avant la réponse la plus rapide de l'ordi après une fête (500 + 700 ms, src/app/rythme.ts). */
+  .fete-mot { animation: fete-mot 1100ms var(--ease) 80ms both; }
+  .fete-mot.dessous { animation-name: fete-mot-dessous; }
+}
+@keyframes fete-anneau { from { opacity: 1; transform: scale(.55); } 45% { opacity: 1; } to { opacity: 0; transform: scale(1.3); } }
+@keyframes fete-halos { from { opacity: 0; } 18%, 78% { opacity: 1; } to { opacity: 0; } }
+@keyframes fete-mot { from { opacity: 0; transform: translate(-50%, -60%) scale(.8); } 18% { opacity: 1; transform: translate(-50%, -100%) scale(1); }
+  78% { opacity: 1; transform: translate(-50%, -106%); } to { opacity: 0; transform: translate(-50%, -125%); } }
+@keyframes fete-mot-dessous { from { opacity: 0; transform: translate(-50%, -40%) scale(.8); } 18% { opacity: 1; transform: translate(-50%, 0) scale(1); }
+  78% { opacity: 1; transform: translate(-50%, 6%); } to { opacity: 0; transform: translate(-50%, 25%); } }

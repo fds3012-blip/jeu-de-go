@@ -6,6 +6,7 @@
 // #563 : contexte audio, déverrouillage au premier geste et réglage « Sons » dans sonContexte.ts (JS initial) ;
 // la synthèse reste ici, chargée avec les écrans qui jouent un son.
 import { audio, sortie } from './sonContexte';
+import { palierPrise } from './palierPrise';
 export { installAudioUnlock, setSoundEnabled, soundEnabled, unlockAudio } from './sonContexte';
 
 export type SoundName = 'pose' | 'poseAdverse' | 'capture' | 'atari' | 'interdit' | 'victoire' | 'defaite' | 'niveau' | 'badge' | 'reussite' | 'echec';
@@ -162,10 +163,19 @@ export const synth = {
     // 4. Le kaya épais sonne creux sous la pierre : « toc » grave, bref, 1,5 ms après le choc (le bloc répond après la surface).
     mode(a, dest, t + 0.0015, c.toc * f, 0.3 * amp, 0.015 * k, 1.3);
   },
-  capture(a: Ctx, root: AudioNode, t: number, n: number): void {
+  /**
+   * Pierres prises qui tombent sur le tas. `fete` (#737) : ta prise. À partir de 3 pierres, deux lames de bois montent
+   * après la chute (mi, sol) ; à partir de 5, la chute dure plus longtemps, puis trois lames et une petite cloche.
+   */
+  capture(a: Ctx, root: AudioNode, t: number, n: number, fete = false): void {
     const dest = out(a, root, (Math.random() - 0.5) * 0.2, 9000);
-    const offsets = [0, 0.065, 0.1, 0.155];
-    for (let i = 0; i < pileClicks(n); i++) clicSurLeTas(a, dest, t + offsets[i] + Math.random() * 0.012, 0.8 - i * 0.14);
+    const offsets = [0, 0.065, 0.1, 0.155, 0.2, 0.235, 0.29];
+    const palier = fete ? palierPrise(n) : 0, clics = palier === 2 ? offsets.length : pileClicks(n);
+    for (let i = 0; i < clics; i++) clicSurLeTas(a, dest, t + offsets[i] + Math.random() * 0.012, Math.max(0.3, 0.8 - i * 0.14));
+    if (!palier) return;
+    const lames = palier === 2 ? [659.3, 784, 987.8] : [659.3, 784], debut = t + offsets[clics - 1] + 0.05;
+    lames.forEach((f, i) => { mode(a, dest, debut + i * 0.085, f, 0.17, 0.08); mode(a, dest, debut + i * 0.085, f * 3.9, 0.03, 0.012); });
+    if (palier === 2) cloche(a, dest, debut + 0.255, 1318.5, 0.1);
   },
   atari(a: Ctx, root: AudioNode, t: number): void {
     const dest = out(a, root, 0, 2600);
@@ -233,8 +243,8 @@ export function playStone(p: number, size: number, adverse = false): void {
   synth.pose(a, sortie()!, a.currentTime + 0.004, v, pitchFactor(Math.random()), adverse, panFor(p % size, size),
     geste(Math.random(), Math.random(), Math.random()));
 }
-/** Pierres prises qui tombent sur le tas : 1, 2, ou 3 et plus. Suit le claquement de la pose. */
-export function playCapture(n: number): void { const a = start('capture'); if (a) synth.capture(a, sortie()!, a.currentTime + 0.09, n); }
+/** Pierres prises qui tombent sur le tas : 1, 2, ou 3 et plus. Suit le claquement de la pose. `fete` : ta prise (#737). */
+export function playCapture(n: number, fete = false): void { const a = start('capture'); if (a) synth.capture(a, sortie()!, a.currentTime + 0.09, n, fete); }
 /** Atari sur un de tes groupes : deux notes douces. */
 export function playAtari(): void { const a = start('atari'); if (a) synth.atari(a, sortie()!, a.currentTime + 0.1); }
 /** Coup interdit : « tok » sourd. */

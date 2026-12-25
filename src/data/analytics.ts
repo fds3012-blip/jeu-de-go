@@ -172,6 +172,9 @@ export const EVENTS = {
   coachBulle: 'coach_bulle',
   coachCoupe: 'coach_coupe',
   coachActive: 'coach_active',
+  // Bon coup fêté en partie (#737) : `type` (double-atari, prise-sauve, sauvetage), `coup`, `taille`, `adversaire`.
+  // Jamais la position.
+  bonCoup: 'bon_coup',
   // Notifications dans l'app (#367) : un élément « À faire » touché. `type` : defi, serie, goDuJour, lecon, ami ;
   // `source` : accueil (tuile d'« Aujourd'hui »), onglet (onglet à pastille) ; `attente_h` (défi) :
   // heures depuis le coup de l'adversaire, pour le délai médian de réponse.

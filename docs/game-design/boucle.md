@@ -45,6 +45,14 @@ Règles communes : pas de fausse urgence, pas de perte punitive (la série est p
 
 **Indicateur** : `intro_regles_finie` ÷ `intro_regles_etape` (index 1), par écran (`index`), puis `mini_partie_finie` (gagnée) et rétention J1. Pas de fausse urgence, pas de perte : un mauvais geste explique et se rejoue.
 
+## Décision #737 : prises graduées et bons coups fêtés
+
+**Constat** : prendre 1 pierre ou 8 donnait presque la même fête, et un bon coup sans prise n'en avait aucune avant la revue.
+
+**Décision** : trois paliers de prise (`palierPrise` : 1 à 2, 3 à 4, 5 pierres et plus) pour le son, la vibration et le goban ; trois bons coups prouvés par les règles (double atari, prise qui sauve, sauvetage), au moins `ECART_BONS_COUPS` (4) demi-coups entre deux. Ni XP, ni hasard. Jamais « le meilleur coup » : seule la revue le sait.
+
+**Indicateur** : parties terminées par actif et 2e partie dans la session, selon le nombre de `bon_coup` de la partie. Les seuils sont des hypothèses à régler avec ces chiffres.
+
 ## Prochains réglages à instruire
 - Courbe des 9 adversaires : un nouveau joueur doit battre Pomme dans ses 3 premières parties et Caillou dans sa première semaine. Mesurée dans `equilibrage.md` (#179) : l'ordre est bon, mais Caillou → Bambou est un mur (proposition P1 : une part de hasard pour Bambou et Renard).
 - XP : le niveau 2 doit tomber pendant la première session (progrès offert, base UX).
