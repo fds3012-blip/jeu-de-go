@@ -54,7 +54,8 @@ export function preparerNatif(): Plugin {
     closeBundle: {
       order: 'post',
       sequential: true,
-      handler() {
+      handler(erreur?: Error) {
+        if (erreur) return; // build raté : rien n'est écrit, et une erreur ici cacherait la vraie
         const dossier = join(racine, DOSSIER_NATIF);
         for (const f of readdirSync(dossier)) if (RESERVE_AU_SITE.test(f)) rmSync(join(dossier, f), { recursive: true });
         const reseaux = join(dossier, 'reseaux');
