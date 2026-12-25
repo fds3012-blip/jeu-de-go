@@ -2,8 +2,8 @@
 //
 // Posée sur l'accueil épuré (#487 : tout premier lancement, aucune pierre posée, voir src/app/premierePierre.ts), tant
 // qu'elle n'a pas de réponse. Trois réponses de même poids :
-// - « Jamais joué » → l'introduction interactive des règles (10 écrans, src/app/IntroRegles.tsx), puis la partie de
-//   découverte avec Mochi ;
+// - « Jamais joué » → trois gestes (poser, libertés, capturer), puis le parcours de capture : 5 × 5, 7 × 7, et la partie
+//   de découverte avec Mochi en 9 × 9 (src/app/IntroRegles.tsx) ;
 // - « Un peu » → le rappel express (les mêmes écrans, chacun passable d'un toucher « Je sais »), puis le choix entre la
 //   partie de découverte et une partie contre Pomme ;
 // - « Je sais jouer » → le parcours d'avant : l'accueil épuré, son bouton et « Je sais déjà jouer » (placement).
@@ -23,8 +23,8 @@ export type ChoixGo = ReponseGo | 'plus_tard';
 
 export const REPONSES: readonly ReponseGo[] = ['jamais', 'un_peu', 'sait'];
 
-/** Version de l'introduction : complète (« Jamais joué », « Revoir les règles ») ou express (« Un peu »). */
-export type VersionIntro = 'complete' | 'express';
+/** Version de l'introduction : trois gestes (« Jamais joué »), complète (« Revoir les règles ») ou express (« Un peu »). */
+export type VersionIntro = 'gestes' | 'complete' | 'express';
 /** D'où l'introduction est ouverte. */
 export type DepuisIntro = 'accueil' | 'apprendre' | 'aide';
 
@@ -38,9 +38,9 @@ export function doitDemander(o: { epure: boolean; reponse: ReponseGo | null; plu
   return o.epure && o.reponse === null && !o.plusTard;
 }
 
-/** Où mène une réponse : l'introduction (complète ou express), ou l'accueil épuré tel qu'avant. */
+/** Où mène une réponse : l'introduction (trois gestes ou express), ou l'accueil épuré tel qu'avant. */
 export function suiteDe(r: ReponseGo): { ecran: 'intro'; version: VersionIntro } | { ecran: 'accueil' } {
-  if (r === 'jamais') return { ecran: 'intro', version: 'complete' };
+  if (r === 'jamais') return { ecran: 'intro', version: 'gestes' };
   if (r === 'un_peu') return { ecran: 'intro', version: 'express' };
   return { ecran: 'accueil' };
 }

@@ -23,8 +23,8 @@ describe('« Tu connais le go ? » : quand la question se pose', () => {
 });
 
 describe('routage selon la réponse', () => {
-  it('« Jamais joué » → introduction complète ; « Un peu » → rappel express ; « Je sais jouer » → accueil d’avant', () => {
-    expect(suiteDe('jamais')).toEqual({ ecran: 'intro', version: 'complete' });
+  it('« Jamais joué » → trois gestes ; « Un peu » → rappel express ; « Je sais jouer » → accueil d’avant', () => {
+    expect(suiteDe('jamais')).toEqual({ ecran: 'intro', version: 'gestes' });
     expect(suiteDe('un_peu')).toEqual({ ecran: 'intro', version: 'express' });
     expect(suiteDe('sait')).toEqual({ ecran: 'accueil' });
   });

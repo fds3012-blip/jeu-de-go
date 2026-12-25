@@ -8,11 +8,12 @@ import { mesurer } from './mesures';
 import { attendrePierre, jouer, plateau, toucher } from './plateau';
 import { faireMoment, surMoment } from './decouverte';
 import { gagnerLaMiniPartie } from './mini';
+import { ouvrirReglesCompletes } from './regles';
 import { SCENARIO } from '../src/content/decouverte';
 
 // #523 : au tout premier lancement, « Tu connais le go ? » avec Mochi et trois réponses de même poids, plus « Plus tard ».
-// « Jamais joué » → introduction interactive des règles (10 écrans, un geste chacun, aide après un mauvais geste), puis la
-// partie de découverte ; « Un peu » → rappel express (chaque écran passable par « Je sais »), puis découverte ou Pomme ;
+// « Jamais joué » → trois gestes puis le parcours de capture (e2e/parcours-capture.spec.ts) ; « Revoir les règles » → les
+// 10 écrans (un geste chacun, aide après un mauvais geste), puis la partie de découverte ; « Un peu » → rappel express (chaque écran passable par « Je sais »), puis découverte ou Pomme ;
 // « Je sais jouer » → l'accueil épuré d'avant (#487). La question vit avec le bandeau de consentement (#485) sans le
 // cacher ni être cachée. Captures facultatives : CAPTURES_523=<dossier>.
 
@@ -148,15 +149,13 @@ test.describe('les trois réponses', () => {
     await ctx.close();
   });
 
-  test('« Jamais joué » : les 10 écrans, chacun un mauvais geste (aide) puis le bon, puis la partie de découverte', async ({ browser, baseURL }) => {
+  test('« Revoir les règles » : les 10 écrans, chacun un mauvais geste (aide) puis le bon, puis la partie de découverte', async ({ browser, baseURL }) => {
     const ctx = await browser.newContext({ ...SANS_REPONSE(baseURL!), viewport: { width: 390, height: 844 }, reducedMotion: 'reduce', hasTouch: true, isMobile: true });
     const page = await ctx.newPage();
     const erreurs: string[] = [];
     page.on('pageerror', e => erreurs.push(e.message));
     await page.goto('/');
-    await reponse(page, 'Jamais joué').click();
-    expect(await page.evaluate(() => localStorage.getItem('go.connait-go.v1'))).toBe('"jamais"');
-    await expect(plateau(page, 7)).toBeVisible();
+    await ouvrirReglesCompletes(page);
     await expect(page.locator('.lecteur-titre')).toHaveText('Les règles du go');
     expect(await page.title()).toContain('Les règles du go');
 
@@ -293,11 +292,10 @@ test.describe('les trois réponses', () => {
     await surMoment(page, SCENARIO[0].id);
     expect(await page.title()).toContain('Partie de découverte');
     await capture(page, 'decouverte-apres-intro-clair');
-    // Jouée jusqu'au bout : sa fin ramène à l'accueil (et non au chemin des leçons, comme depuis Apprendre).
+    // Jouée jusqu'au bout : sa fin ramène là d'où l'on venait : Apprendre.
     for (let i = 0; i < SCENARIO.length; i++) await faireMoment(page, i);
     await page.getByTestId('fin-decouverte').locator('.cta').click();
-    await expect(page.locator('.accueil')).toBeVisible();
-    await expect(question(page)).toHaveCount(0);
+    await expect(page.locator('.apprendre')).toBeVisible();
     expect(erreurs).toEqual([]);
     await ctx.close();
   });

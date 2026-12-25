@@ -1,6 +1,7 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Browser, type Page } from '@playwright/test';
 import { attendrePierre, fantome, jouer, toucher } from './plateau';
+import { ouvrirReglesCompletes } from './regles';
 
 // #710 : l'introduction des règles se lit comme elle se joue. Expliquer, puis faire ; la bulle de Mochi décrit toujours
 // l'écran ; chaque geste réussi répond tout de suite ; « Continuer » est dit par la bulle. Parcours au doigt, avec les
@@ -16,7 +17,7 @@ async function ouvrir(browser: Browser, baseURL: string, o: { w?: number; h?: nu
     colorScheme: o.theme ?? 'dark', hasTouch: true, isMobile: true });
   const page = await ctx.newPage();
   await page.goto('/');
-  await page.getByRole('region', { name: 'Tu connais le go ?' }).getByRole('button', { name: 'Jamais joué', exact: true }).click();
+  await ouvrirReglesCompletes(page);
   await expect(page.getByTestId('notion')).toBeVisible();
   return { ctx, page };
 }

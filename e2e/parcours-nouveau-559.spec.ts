@@ -12,7 +12,7 @@ import { ouvrirRevue, preparerRevue } from './revueFactice';
 import { gagnerLaMiniPartie } from './mini';
 
 // #559 : parcours d'un nouveau joueur (docs/qa/parcours-nouveau-2026-10.md), rejoué comme Florian sur iPhone en navigation
-// privée : première ouverture, règles en 8 gestes, découverte avec Mochi, placement, leçon 1, Go du jour (réussite,
+// privée : première ouverture, trois gestes, parcours de capture, découverte avec Mochi, placement, leçon 1, Go du jour (réussite,
 // échec et réfutation), partie contre Pomme jusqu'au score et à la revue, 3e partie d'essai et « Crée ton compte »,
 // mentions légales, « Ton avis compte », hors ligne, partage. Chaque écran est capturé en 390 × 844 et 320 × 568,
 // clair et sombre, et mesuré (défilement, cibles sous 44 px, contraste, textes coupés). Lancement manuel seulement :
@@ -107,12 +107,9 @@ for (const cfg of CONFIGS) {
       await page.getByRole('dialog').getByRole('button', { name: T.nonMerci }).click();
       await capturer(page, cfg, '01b-question-seule', mesures);
 
-      // 2. « Jamais joué » : les 10 gestes, puis la découverte jusqu'au bout.
+      // 2. « Jamais joué » : trois gestes, le parcours de capture (5 × 5, 7 × 7), puis la découverte jusqu'au bout.
       await page.getByRole('button', { name: T.jamais }).click();
       await expect(plateau(page, 7)).toBeVisible();
-      await capturer(page, cfg, '02-regles-0-plateau', mesures);
-      await toucher(page, 'C3', 7); // #712 : une lettre et un chiffre
-      await action(page, T.continuer).click();
       await capturer(page, cfg, '02a-regles-1-poser', mesures);
       await jouer(page, 'A1', 7); // mauvais geste : l'aide
       await capturer(page, cfg, '02b-regles-1-aide', mesures);
@@ -120,23 +117,17 @@ for (const cfg of CONFIGS) {
       await attendrePierre(page, 'E5', 'blanc', 7);
       await capturer(page, cfg, '02c-regles-1-fait', mesures);
       await action(page, T.continuer).click();
-      await expect(page.locator('.lecteur-plateau')).toHaveAttribute('data-demo', 'geste');
-      await jouer(page, 'B4', 7); await capturer(page, cfg, '02i-regles-3-objectif', mesures); await action(page, T.continuer).click();
       await expect(page.locator('.lecteur-plateau')).toHaveAttribute('data-demo', 'geste'); // #710 : montré d'abord, demandé ensuite
       await jouer(page, 'D5', 7); await capturer(page, cfg, '02d-regles-2-libertes', mesures); await action(page, T.continuer).click();
-      await jouer(page, 'D3', 7); await capturer(page, cfg, '02e-regles-3-capture', mesures); await action(page, T.continuer).click();
-      await jouer(page, 'D3', 7); await capturer(page, cfg, '02f-regles-4-atari', mesures); await action(page, T.continuer).click();
-      await jouer(page, 'A1', 7); await capturer(page, cfg, '02g-regles-5-suicide', mesures); await jouer(page, 'G5', 7); await action(page, T.continuer).click();
-      await jouer(page, 'C4', 7); await capturer(page, cfg, '02h-regles-6-ko', mesures); await action(page, T.continuer).click();
-      await page.locator('.choix').getByRole('button', { name: /^(Je passe|I pass)$/ }).click();
-      await capturer(page, cfg, '02j-regles-9-passer', mesures); await action(page, T.continuer).click();
-      await capturer(page, cfg, '02j-regles-10-compte', mesures);
-      await page.locator('.choix').getByRole('button', { name: /^(Noir|Black)$/ }).click();
-      await capturer(page, cfg, '02k-regles-10-reponse', mesures);
-      await action(page, T.terminer).click();
-      await capturer(page, cfg, '02l-regles-mini', mesures);
+      await jouer(page, 'D3', 7); await capturer(page, cfg, '02e-regles-3-capture', mesures);
+      await action(page, /^(Jouer contre|Play against) Pomme$/).click();
+      await capturer(page, cfg, '02f-capture-5x5', mesures);
       await gagnerLaMiniPartie(page); // #715 : ta première partie, gagnée avec l'aide de Mochi
       await expect(page.getByTestId('fin-intro')).toBeVisible();
+      await capturer(page, cfg, '02g-capture-5x5-fin', mesures);
+      await page.locator('[data-action="suivant"]').click();
+      await capturer(page, cfg, '02h-capture-7x7', mesures);
+      await gagnerLaMiniPartie(page, 7);
       await capturer(page, cfg, '02l-regles-fin', mesures);
       await page.getByRole('button', { name: T.decouverteMochi }).click();
       await surMoment(page, SCENARIO[0].id);

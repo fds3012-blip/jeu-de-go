@@ -1,7 +1,7 @@
 // #715 : preuves de la mini-partie (src/content/miniPartie.ts). Suivre l'aide de Mochi gagne contre TOUTES les réponses
 // de Pomme (parcours exhaustif, passe comprise), sur chaque départ ; Pomme, elle, joue vraiment (elle prend quand elle peut).
 import { describe, expect, it } from 'vitest';
-import { MINI_AIDE_APRES, MINI_CAPTURES, MINI_DEPARTS, MINI_ORDRE, MINI_TAILLE, aideMini, coupsLegaux, departMini, pommeJoue } from './miniPartie';
+import { MINI_AIDE_APRES, MINI_CAPTURES, MINI_DEPARTS, MINI_NIVEAUX, MINI_ORDRE, MINI_TAILLE, aideMini, coupsLegaux, departMini, pommeJoue } from './miniPartie';
 import { groupAt, play, type Position } from '../go/rules';
 import { toLabel } from '../go/coords';
 import { fromRows } from '../go/position';
@@ -116,5 +116,72 @@ describe('mini-partie : Pomme joue pour de vrai', () => {
   it('les délais et seuils sont des constantes nommées sensées', () => {
     expect(MINI_AIDE_APRES).toBeGreaterThanOrEqual(1);
     expect(MINI_AIDE_APRES).toBeLessThanOrEqual(3);
+  });
+});
+
+// Parcours de capture (« Jamais joué ») : le niveau 2, en 7 × 7, a les mêmes preuves que le 5 × 5.
+describe('niveau 2 : 7 × 7, 5 pierres à capturer', () => {
+  const { taille, captures, departs } = MINI_NIVEAUX[2];
+  const finie = (pos: Position) => pos.captures[1] >= captures || pos.captures[2] >= captures;
+
+  it('le niveau 1 est la mini-partie 5 × 5 telle quelle', () => {
+    expect(MINI_NIVEAUX[1]).toEqual({ taille: MINI_TAILLE, captures: MINI_CAPTURES, departs: MINI_ORDRE.map(n => MINI_DEPARTS[n]) });
+    expect(departMini(1).board).toEqual(departMini(1, 1).board);
+  });
+
+  departs.forEach((_, d) => {
+    it(`départ ${d + 1} : chaque groupe blanc n’a qu’une liberté, l’un d’eux a deux pierres, aucune pierre noire n’est en atari`, () => {
+      const pos = departMini(d, 2);
+      expect(pos.size).toBe(taille);
+      const groupes = [...pos.board.keys()].filter(p => pos.board[p] === 2).map(p => groupAt(pos.board, taille, p));
+      expect(groupes.length).toBeGreaterThanOrEqual(captures);
+      for (const g of groupes) expect(g.liberties.size).toBe(1);
+      expect(groupes.some(g => g.stones.length === 2)).toBe(true);
+      for (const p of [...pos.board.keys()].filter(q => pos.board[q] === 1)) expect(groupAt(pos.board, taille, p).liberties.size).toBeGreaterThanOrEqual(2);
+    });
+
+    it(`départ ${d + 1} : suivre l’aide gagne en ${captures} coups au plus, quoi que joue Pomme`, () => {
+      // Parcours exhaustif ; une position déjà prouvée (même plateau, mêmes prises, même ko) n'est pas rejouée.
+      const prouvees = new Map<string, number>();
+      const coupsPourGagner = (pos: Position): number => {
+        const cle = JSON.stringify([[...pos.board], pos.captures, pos.ko]);
+        const connue = prouvees.get(cle);
+        if (connue !== undefined) return connue;
+        const apres = ok(play(pos, aideMini(pos)!.p));
+        let coups = 1;
+        if (apres.captures[1] < captures) {
+          for (const q of [...coupsLegaux(apres), -1]) {
+            const suite = ok(play(apres, q));
+            if (suite.captures[2] >= captures) throw new Error('Pomme a gagné');
+            coups = Math.max(coups, 1 + coupsPourGagner(suite));
+          }
+        }
+        if (coups > captures) throw new Error('la partie traîne');
+        prouvees.set(cle, coups);
+        return coups;
+      };
+      expect(coupsPourGagner(departMini(d, 2))).toBeLessThanOrEqual(captures);
+      expect(prouvees.size).toBeGreaterThan(100);
+    });
+  });
+
+  it('Noir qui pose ses pierres au hasard gagne plus souvent qu’il ne perd', () => {
+    let perdues = 0;
+    for (let g = 0; g < 400; g++) {
+      const rng = graine(20_000 + g);
+      let pos = departMini(g, 2);
+      for (let c = 0; c < 120 && !finie(pos); c++) {
+        const l = coupsLegaux(pos);
+        pos = ok(play(pos, l.length ? l[Math.floor(rng() * l.length)] : -1));
+        if (!finie(pos)) pos = ok(play(pos, pommeJoue(pos, rng)));
+      }
+      if (pos.captures[2] >= captures) perdues++;
+    }
+    expect(perdues / 400).toBeLessThan(0.45); // mesuré : environ un tiers, un cran de plus que le 5 × 5 (17 %)
+  });
+
+  it('l’aide dit combien de pierres son coup prend', () => {
+    expect(aideMini(departMini(0, 2))).toMatchObject({ type: 'capture', gain: 2 });
+    expect(aideMini(departMini(0))).toMatchObject({ type: 'capture', gain: 1 });
   });
 });

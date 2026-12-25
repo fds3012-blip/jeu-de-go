@@ -43,6 +43,8 @@ Règles communes : pas de fausse urgence, pas de perte punitive (la série est p
 
 **Suite (#715)** : juste après les règles, « Ta première partie » : une mini-partie 5 × 5 où l'on gagne à coup sûr (preuve exhaustive), première capture et victoire fêtées, « Encore une mini-partie ». C'est la boucle de session offerte avant même la première vraie partie.
 
+**Suite (#738)** : « Jamais joué » passe de dix écrans à trois gestes (poser, libertés, capturer), puis un parcours de capture : 5 × 5, 7 × 7, et la partie de découverte en 9 × 9. Détails et preuves : `docs/pedagogie/intro-regles-v2-2026-10.md`, section 6.
+
 **Indicateur** : `intro_regles_finie` ÷ `intro_regles_etape` (index 1), par écran (`index`), puis `mini_partie_finie` (gagnée) et rétention J1. Pas de fausse urgence, pas de perte : un mauvais geste explique et se rejoue.
 
 ## Décision #737 : prises graduées et bons coups fêtés
