@@ -2,19 +2,24 @@
 // pendant la partie. Désactivé par défaut (environ une minute par série de 60 parties).
 //   INDULGENCE_BENCH=1 npx vitest run src/engine/indulgence.bench.test.ts
 // Variables : INDULGENCE_PARTIES (60), INDULGENCE_GRAINE (25000), INDULGENCE_TAILLE (9), INDULGENCE_KOMI (0.5),
-// INDULGENCE_DEBUTANTS (noms séparés par des virgules), INDULGENCE_QUAND (« avant » ou « apres »).
+// INDULGENCE_DEBUTANTS (noms séparés par des virgules), INDULGENCE_QUAND (« avant » ou « apres »),
+// INDULGENCE_ADVERSAIRE (pomme, ou caillou), INDULGENCE_VICTOIRES (0 : palier de l'adversaire), INDULGENCE_SIMULATIONS (1000 :
+// Caillou à pleine force, bridé pour que le banc se termine ; dans l'app il en fait autant que 600 ms le permettent).
 // Comptage japonais, comme l'app. Simulations en nombre fixe (250, sans plafond de temps) : séries reproductibles.
 import { describe, it } from 'vitest';
 import { groupAt, newPosition, play, type Color, type Position } from '../go/rules';
 import { score } from '../go/score';
 import { frontieresOuvertes, partieAvancee } from '../go/frontieres';
-import { chooseMoveDetail, OPPONENTS } from './simple';
+import { chooseMoveDetail, opponent, OPPONENTS, type OpponentId } from './simple';
+import { palier } from './indulgence';
 import { deadStones } from './dead';
 import { isEye, rng } from './sim';
 
 const env = process.env;
 const PARTIES = Number(env.INDULGENCE_PARTIES ?? 60), GRAINE = Number(env.INDULGENCE_GRAINE ?? 25000);
 const TAILLE = Number(env.INDULGENCE_TAILLE ?? 9), KOMI = Number(env.INDULGENCE_KOMI ?? 0.5);
+const ADVERSAIRE = (env.INDULGENCE_ADVERSAIRE ?? 'pomme') as OpponentId, VICTOIRES = Number(env.INDULGENCE_VICTOIRES ?? 0);
+const SIMULATIONS = Math.min(opponent(ADVERSAIRE).playouts, Number(env.INDULGENCE_SIMULATIONS ?? 1000));
 const SANS_LIMITE = 600_000, MAX_COUPS = 200;
 
 type Joueur = (pos: Position, graine: number) => number;
@@ -50,14 +55,17 @@ const moteur = (hasard: number): Joueur => (pos, graine) =>
 const DEBUTANTS: Record<string, Joueur> = {
   hasard: regles(0, 0, 0), distrait: regles(0.5, 0.3, 0.2), attentif: regles(0.9, 0.7, 0.4),
   mochiDoux: moteur(0.5), anciennePomme: moteur(0.3),
+  // Pour Caillou : la Pomme de l'échelle, et un joueur en progrès, qui la bat environ 3 fois sur 4 au komi 6,5.
+  pomme: (pos, graine) => chooseMoveDetail(pos, 'pomme', { komi: KOMI, seed: graine, timeMs: SANS_LIMITE }).move,
+  progres: (pos, graine) => chooseMoveDetail(pos, 'caillou', { komi: KOMI, seed: graine, timeMs: SANS_LIMITE, playouts: 250, hasard: 0.35 }).move,
 };
 
-function partie(noir: Joueur, indulgent: boolean, graine: number) {
+function partie(noir: Joueur, apres: boolean, graine: number) {
   let pos = newPosition(TAILLE), passes = 0, n = 0, passesJoueur = 0;
   while (passes < 2 && n < MAX_COUPS) {
     const g = graine * 1000 + n;
     const m = pos.toPlay === 1 ? noir(pos, g)
-      : chooseMoveDetail(pos, 'pomme', { komi: KOMI, seed: g, timeMs: SANS_LIMITE, accommodant: true, passesJoueur, indulgent }).move;
+      : chooseMoveDetail(pos, ADVERSAIRE, { komi: KOMI, seed: g, timeMs: SANS_LIMITE, playouts: SIMULATIONS, accommodant: ADVERSAIRE === 'pomme', passesJoueur, ...(apres ? palier(ADVERSAIRE, VICTOIRES) : {}) }).move;
     if (m === -1) { passes++; if (pos.toPlay === 1) passesJoueur++; } else passes = 0;
     pos = play(pos, m) as Position;
     n++;
@@ -69,11 +77,11 @@ function partie(noir: Joueur, indulgent: boolean, graine: number) {
 describe.skipIf(env.INDULGENCE_BENCH !== '1')('banc : Pomme indulgente', () => {
   for (const nom of (env.INDULGENCE_DEBUTANTS ?? Object.keys(DEBUTANTS).join(',')).split(',')) {
     for (const quand of (env.INDULGENCE_QUAND ?? 'avant,apres').split(',')) {
-      it(`${nom} contre Pomme (${quand})`, async () => {
+      it(`${nom} contre ${ADVERSAIRE} (${quand})`, async () => {
         const ps = [];
         for (let i = 0; i < PARTIES; i++) { ps.push(partie(DEBUTANTS[nom], quand === 'apres', GRAINE + i)); await new Promise(r => setTimeout(r, 0)); }
         const med = (l: number[]) => [...l].sort((a, b) => a - b)[l.length >> 1], moy = (l: number[]) => +(l.reduce((a, b) => a + b, 0) / l.length).toFixed(1);
-        console.info(JSON.stringify({ debutant: nom, quand, taille: TAILLE, komi: KOMI, graine: GRAINE, parties: PARTIES, victoires: ps.filter(p => p.gagne).length,
+        console.info(JSON.stringify({ debutant: nom, adversaire: ADVERSAIRE, victoires_avant: VICTOIRES, quand, taille: TAILLE, komi: KOMI, graine: GRAINE, parties: PARTIES, victoires: ps.filter(p => p.gagne).length,
           ecartMedian: med(ps.map(p => p.ecart)), ecartAbsoluMedian: med(ps.map(p => Math.abs(p.ecart))), coups: med(ps.map(p => p.coups)), prises: moy(ps.map(p => p.prises)), perdues: moy(ps.map(p => p.perdues)) }));
       }, 3_600_000);
     }

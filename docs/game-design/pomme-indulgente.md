@@ -36,7 +36,7 @@ Victoires du débutant simulé (Noir), comptage japonais, mêmes graines avant e
 - Des bots, pas des humains. Ce débutant simulé n'est pas celui de l'analyse du 25/12 (7 / 30), dont le code n'est pas dans le dépôt : ici, le départ est à 15 et 16 sur 100.
 - 13 × 13 : 20 parties seulement, une tendance.
 - Quand elle mène, Pomme peut laisser une pierre du joueur en atari. C'est voulu, mais le joueur peut en déduire que l'atari n'est pas grave. Caillou, lui, capture toujours.
-- Caillou reste un mur : il bat Pomme 12 fois sur 12 (`ouverture-pomme-2026-10-08.md`).
+- Caillou à pleine force bat Pomme 12 fois sur 12 (`ouverture-pomme-2026-10-08.md`). Depuis #758, il monte par paliers : `paliers-caillou.md`.
 
 ## Refaire la mesure
 

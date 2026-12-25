@@ -37,6 +37,12 @@ export interface EngineOptions {
   passesJoueur?: number;
   /** L'ordi lâche du lest dès qu'il mène ou presque (Pomme, voir src/engine/indulgence.ts). Sans effet s'il est loin derrière. */
   indulgent?: boolean;
+  /** Points d'avance de plus avant de lâcher du lest (0 par défaut) : plus haut, l'ordi reste dur plus longtemps. */
+  retenue?: number;
+  /** Part de hasard à la place de celle du niveau (paliers de Caillou, src/engine/indulgence.ts). */
+  hasard?: number;
+  /** Le hasard ne remplace jamais une prise ou un sauvetage : Caillou adouci garde sa marque de fabrique. */
+  prisesDAbord?: boolean;
 }
 
 // ---------- Réponse à la passe du joueur (#185) ----------
@@ -281,11 +287,12 @@ export function chooseMoveDetail(pos: Position, niveau: OpponentId | Opponent, o
     // `own` : +1 par simulation où le point finit à Noir, -1 à Blanc. Ramené au joueur au trait, komi compris.
     const signe = (c === 1 ? 1 : -1) / done;
     const avance = signe * own.reduce((s, v) => s + v, 0) + (c === 1 ? -komi : komi);
-    const doux = coupsIndulgents(pos, cands.map(a => a.move), avance, p => signe * own[p]);
+    const doux = coupsIndulgents(pos, cands.map(a => a.move), avance - (opts.retenue ?? 0), p => signe * own[p]);
     if (doux) return coup(doux[Math.floor(rand() * doux.length)]);
   }
   // Part de hasard des niveaux faibles.
-  if (lvl.hasard > 0 && rand() < lvl.hasard) return coup(cands[Math.floor(rand() * cands.length)].move);
+  const hasard = opts.prisesDAbord && cands.some(a => a.prior >= 4) ? 0 : opts.hasard ?? lvl.hasard;
+  if (hasard > 0 && rand() < hasard) return coup(cands[Math.floor(rand() * cands.length)].move);
   // Coups urgents (capture, sauvetage) : joués sauf si les simulations les jugent nettement moins bons.
   let urgent: Candidate | null = null;
   for (const a of cands) if (a.prior >= 4 && (!urgent || a.prior > urgent.prior)) urgent = a;
