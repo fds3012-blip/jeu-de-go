@@ -560,6 +560,7 @@ export const frEcrans = {
   // Coach Mochi pendant les parties contre l'IA (#470) : 3 bulles au plus par partie, phrases vérifiées par src/go/coach.ts.
   'coach.atari': "Atari en {point} : ton groupe n’a plus qu’une liberté (un point libre à côté). Sans réponse, il peut être pris.",
   'coach.unOeil': "Ton groupe en {point} n’a qu’un œil (un trou fermé par tes pierres). Il en faut deux pour vivre : il est en danger.",
+  'coach.prisePossible': { one: 'Une pierre blanche n’a plus qu’une liberté (un point libre à côté). Tu peux la prendre : vois-tu où ?', other: 'Ces {n} pierres blanches n’ont plus qu’une liberté (un point libre à côté). Tu peux les prendre : vois-tu où ?' },
   'coach.priseRatee': { one: "Au coup d’avant, tu pouvais prendre une pierre en {point} : elle n’avait plus qu’une liberté.", other: "Au coup d’avant, tu pouvais prendre {n} pierres en {point} : elles n’avaient plus qu’une liberté." },
   // Bons coups fêtés en partie (#737) : le mot sur le goban, puis la phrase de Mochi.
   'bonCoup.mot.double': 'Double atari !',

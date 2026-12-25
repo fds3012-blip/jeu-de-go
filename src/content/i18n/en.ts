@@ -670,6 +670,7 @@ export const en = {
   'conseil.note.merci': 'Thanks for your feedback!',
   'coach.atari': 'Atari at {point}: your group has one liberty left (one free point next to it). Without a reply, it can be captured.',
   'coach.unOeil': 'Your group at {point} has only one eye (a hole closed by your stones). It needs two to live: it is in danger.',
+  'coach.prisePossible': { one: 'A white stone has one liberty left (one free point next to it). You can capture it: can you see where?', other: 'These {n} white stones have one liberty left (one free point next to them). You can capture them: can you see where?' },
   'coach.priseRatee': { one: 'Last move, you could capture a stone at {point}: it had one liberty left.', other: 'Last move, you could capture {n} stones at {point}: they had one liberty left.' },
   'bonCoup.mot.double': 'Double atari!',
   'bonCoup.mot.sauve': 'Saved!',

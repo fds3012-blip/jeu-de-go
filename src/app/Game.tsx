@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { lazy, Suspense, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Board } from '../ui/Board';
 import { Avatar, Bandeau, BarreActions, BarreAvantage, ChoixMochi, Coach, CompteurIndices, Icone, Interrupteur, ListeCoups } from '../ui/Partie';
 import { groupAt, handicapPoints, newPosition, play, type Position } from '../go/rules';
@@ -63,6 +63,9 @@ import { bonCoupAFeter, motBonCoup, phraseBonCoup, type BonCoup } from './bonCou
 import { FeteCoup } from '../ui/FeteCoup';
 import { hapticPrise, palierPrise } from '../ui/palierPrise';
 import { BulleCoach } from '../ui/BulleCoach';
+
+// #760 : la carte « Ton plus beau coup » arrive avec l'écran de fin ; hors ligne sans son module, la fin s'affiche sans elle.
+const BeauCoup = lazy(() => import('../ui/BeauCoup').then(m => ({ default: m.BeauCoup }), () => ({ default: () => null })));
 
 // Textes de l'écran passés par `tr` (#167) : français d'origine dans src/content/i18n/fr.ts.
 const REFUS = { occupe: null, ko: 'partie.refus.ko', suicide: 'partie.refus.suicide', 'hors-plateau': null } as const;
@@ -346,13 +349,13 @@ export function Game({ size, komi, confirmTouch, onExit, opponent: ai, intro, on
         // Coach (#470) : seulement quand Mochi n'a rien d'autre à dire (pas de prise, d'alerte, de passe ni de frontières).
         const parleCoach = coachRef.current && !cap && !alerte && !continue_ && !c && !ouvertesVues;
         const moment = parleCoach && history.length >= 2
-          ? choisirMoment({ avantToi: history[history.length - 2], apresToi: pos, apresIa: r, moi: 1, len: history.length + 1 }, coachEtat.current) : null;
+          ? choisirMoment({ avantToi: history[history.length - 2], apresToi: pos, apresIa: r, moi: 1, len: history.length + 1, debut: accommodant }, coachEtat.current) : null;
         if (moment) {
           coachEtat.current = noterMoment(coachEtat.current, moment, history.length + 1);
           const phrase = phraseCoach(moment, size);
           setCoachVu({ len: history.length + 1, moment, phrase });
           setMsg(phrase);
-          track(EVENTS.coachBulle, proprietesBulle(moment, { numero: coachEtat.current.bulles, coup: history.length, taille: size, adversaire: ai.id }));
+          track(EVENTS.coachBulle, proprietesBulle(moment, { numero: moment.type === 'prise-possible' ? coachEtat.current.prises : coachEtat.current.bulles, coup: history.length, taille: size, adversaire: ai.id }));
           return;
         }
         setMsg(cap ? tr('partie.ordiCapture', { nom: ai.nom, n: cap, point: toLabel(m, size) }) : alerte ?? continue_ ?? c ?? `${tr('partie.ordiJoue', { nom: ai.nom, point: toLabel(m, size) })}${rappel}`);
@@ -744,6 +747,7 @@ export function Game({ size, komi, confirmTouch, onExit, opponent: ai, intro, on
         serie={serieAllumee && <SerieDuJour jours={serieAllumee.jours} jalon={serieAllumee.jalon} celebrer={celebrer && !gagne} />}
         bilan={fin ? fin.bilan : bilanDeux}
         mochi={fin?.mochi}
+        beauCoup={ai && <Suspense fallback={null}><BeauCoup histoire={history} depuis={egalite ? 'egalite' : gagne ? 'victoire' : 'defaite'} /></Suspense>}
         ouvre={fin?.ouvre}
         action={fin?.action ?? <button type="button" className="cta" onClick={restart}>{tr('fin.rejouer')}</button>}
         onRevoir={n > 0 ? () => setRelecture(1) : undefined}

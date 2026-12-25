@@ -30,6 +30,8 @@ interface Props {
   bilan?: ReactNode;
   /** Leçon de la partie par Mochi (texte et, au besoin, un lien vers une leçon). */
   mochi?: ReactNode;
+  /** #760 : « Ton plus beau coup », rejoué dans une carte. */
+  beauCoup?: ReactNode;
   /** L'action principale : un seul bouton en relief. */
   action: ReactNode;
   /**
@@ -47,7 +49,7 @@ interface Props {
   apres?: ReactNode;
 }
 
-export function FinPartie({ fond, sceau, tampon, titre, marge, texteMarge, sousTitre, serie, bilan, mochi, action, ouvre, onRevoir, onAccueil, libelleRetour, confettis = false, apres }: Props) {
+export function FinPartie({ fond, sceau, tampon, titre, marge, texteMarge, sousTitre, serie, bilan, mochi, beauCoup, action, ouvre, onRevoir, onAccueil, libelleRetour, confettis = false, apres }: Props) {
   const [reduit] = useState(mouvementsReduits);
   const titreRef = useRef<HTMLHeadingElement>(null);
   const sceauRef = useRef<HTMLDivElement>(null);
@@ -107,6 +109,7 @@ export function FinPartie({ fond, sceau, tampon, titre, marge, texteMarge, sousT
             <div>{mochi}</div>
           </div>
         )}
+        {beauCoup}
         <div className="fin-action">
           {ouvre
             ? <button type="button" className="cta" onClick={() => setOuvreVu(true)}><Sceau id={ouvre.id} taille={30} />{ouvre.libelle}</button>
