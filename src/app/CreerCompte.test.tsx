@@ -13,9 +13,9 @@ afterEach(() => { vi.unstubAllGlobals(); });
 
 describe('« Crée ton compte » (#343)', () => {
   it('dit pourquoi, ce qui est gardé, et n’a qu’une action principale', () => {
-    const html = rendu(<CreerCompte db={db} raison="parties" onRetour={() => {}} />);
+    const html = rendu(<CreerCompte db={db} raison="lecons" onRetour={() => {}} />);
     expect(html).toContain('Crée ton compte');
-    expect(html).toContain('Tu as joué tes 3 parties d’essai.');
+    expect(html).toContain('Les 3 premières leçons sont libres.');
     for (const garde of ['ta progression', 'ta série de jours', 'tes badges', 'tes parties']) expect(html).toContain(garde);
     expect(html).toContain('Ta série et tes leçons te suivent aussi sur tes autres appareils.');
     expect(html.match(/btn primary/g)).toHaveLength(1);

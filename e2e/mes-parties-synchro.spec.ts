@@ -36,21 +36,23 @@ test('une partie jouée sur le téléphone A (essai, puis compte) se retrouve su
   const serveur = fauxServeur();
   const erreurs: string[] = [];
 
-  // Téléphone A : 2 parties d'essai déjà finies ; la 3e se joue sans compte (gardée sur l'appareil seulement).
-  const a = await telephone(browser, baseURL, serveur, { 'go.essai.v1': JSON.stringify({ terminees: 2 }) });
+  // Téléphone A : une partie jouée sans compte (gardée sur l'appareil seulement).
+  const a = await telephone(browser, baseURL, serveur, {});
   a.page.on('pageerror', e => erreurs.push(e.message));
   await a.page.goto('/');
   await a.page.locator('.cta').click();
   await abandonEtAccueil(a.page);
   expect(serveur.partiesPerso).toHaveLength(0);
 
-  // 4e partie : l'essai est fini, il crée son compte. La partie d'essai part sur le compte, en arrière-plan.
-  // #432 : la partie en ligne est l'action principale après la première partie ; l'ordi est une tuile.
-  await choisirMode(a.page, 'ordi');
+  // Il veut jouer en ligne : il crée son compte. La partie déjà jouée part sur le compte, en arrière-plan.
+  await choisirMode(a.page, 'en_ligne');
   await expect(a.page.getByTestId('creer-compte')).toBeVisible();
   await creerCompte(a.page, 'alice@exemple.test', 'Alice');
   await expect.poll(() => serveur.partiesPerso.length, { timeout: 10_000 }).toBe(1);
-  // La partie demandée démarre ; finie, elle part aussi.
+  // Une partie jouée avec le compte part aussi.
+  await expect(a.page.getByTestId('direct-choix')).toBeVisible();
+  await a.page.goto('/');
+  await choisirMode(a.page, 'ordi');
   await abandonEtAccueil(a.page);
   await expect.poll(() => serveur.partiesPerso.length, { timeout: 10_000 }).toBe(2);
   expect(serveur.partiesPerso.every(p => p.mode === 'ordi' && p.adversaire === 'pomme' && /^[0-9a-f]{64}$/.test(String(p.cle)))).toBe(true);
@@ -66,20 +68,24 @@ test('une partie jouée sur le téléphone A (essai, puis compte) se retrouve su
   expect(envois()).toBe(avant);
   expect(serveur.partiesPerso).toHaveLength(2);
 
-  // Téléphone B : rien sur l'appareil. Il se connecte avec le même compte (essai déjà fini sur ce téléphone).
-  const b = await telephone(browser, baseURL, serveur, { 'go.essai.v1': JSON.stringify({ terminees: 3 }) });
+  // Téléphone B : rien sur l'appareil. Il se connecte avec le même compte.
+  const b = await telephone(browser, baseURL, serveur, {});
   b.page.on('pageerror', e => erreurs.push(e.message));
   await b.page.goto('/');
   await ouvrirMesParties(b.page);
   await expect(b.page.getByRole('heading', { level: 3, name: 'Tes parties arriveront ici' })).toBeVisible();
-  await b.page.getByRole('button', { name: 'Joue ta première partie' }).click();
+  await b.page.goto('/');
+  await choisirMode(b.page, 'en_ligne');
   const ecran = b.page.getByTestId('creer-compte');
   await expect(ecran).toBeVisible();
   await ecran.getByRole('button', { name: 'J’ai déjà un compte' }).click();
   await b.page.getByLabel('Ton adresse e-mail').fill('alice@exemple.test');
   await b.page.getByRole('button', { name: 'Recevoir mon code' }).click();
   await b.page.getByLabel('Code à 6 chiffres').fill(CODE);
-  // Connecté : la partie demandée démarre. Il l'abandonne : 1 partie sur B, 2 venues de A.
+  // Connecté : il joue contre l'ordi et abandonne : 1 partie sur B, 2 venues de A.
+  await expect(b.page.getByTestId('direct-choix')).toBeVisible();
+  await b.page.goto('/');
+  await choisirMode(b.page, 'ordi');
   await abandonEtAccueil(b.page);
   await ouvrirMesParties(b.page);
   const lignes = b.page.locator('.mp-parties > li > button');

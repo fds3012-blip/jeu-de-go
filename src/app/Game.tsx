@@ -142,6 +142,8 @@ export function Game({ size, komi, confirmTouch, onExit, opponent: ai, intro, on
   const [dead, setDead] = useState<Set<number>>(new Set());
   // #486 : fixé au début de la partie (le compteur de parties finies change à la fin de celle-ci).
   const [sur] = useState(() => !!ai && comptageSur);
+  // #751 : Mochi a fini la partie dans sa tête pour trancher un groupe incertain : il le dit.
+  const [finiParMochi, setFiniParMochi] = useState(false);
   // #602 : « prisonniers » s'écrit sous les couvercles pendant la toute première partie seulement (aucune partie finie).
   const [premierePartie] = useState(() => readLocal<Parties>(PARTIES_KEY, { n: 0 }).n === 0);
   // #U7 : le rang (« 20 kyu ») ne dit rien avant une première victoire ; il vient quand l'échelle devient un enjeu.
@@ -390,7 +392,7 @@ export function Game({ size, komi, confirmTouch, onExit, opponent: ai, intro, on
     proposeComptage(p, komiMoteur, { sur }).catch((e: unknown) => comptageDeSecours(e)).then(r => {
       const { dead: d, incertains } = r;
       if (t !== scoreToken.current) return;
-      setFinding(false); setDead(new Set(d));
+      setFinding(false); setDead(new Set(d)); setFiniParMochi('finis' in r && !!r.finis);
       if (!('secours' in r) && modeComptage(!!ai, incertains) === 'auto') setAutoCompte('calcule');
       else track(EVENTS.comptageManuel, { mode: ai ? 'ordi' : 'deux', adversaire: ai?.id, taille: size, mortes: d.length, incertains: incertains.length, premieres: sur, prouves: 'prouves' in r ? r.prouves ?? 0 : 0 });
       // Recette du 02/10 au soir : aussi en comptage manuel, où « Je cherche les pierres mortes… » restait affiché
@@ -657,10 +659,10 @@ export function Game({ size, komi, confirmTouch, onExit, opponent: ai, intro, on
   useEffect(() => {
     if (phase !== 'end') { xpEnAttente.current = null; setSerieAllumee(null); return; }
     if (!recitFini) {
-      xpEnAttente.current = sourceXpPartie({ coups: history.length - 1, contreOrdi: !!ai, gagne: (resigned ? 3 - resigned : sc.winner) === 1, reprise: reprise.current });
+      xpEnAttente.current = sourceXpPartie({ coups: history.length - 1, contreOrdi: !!ai, gagne: (resigned ? 3 - resigned : sc.winner) === 1, reprise: reprise.current, abandon: ai ? resigned === 1 : !!resigned });
       return;
     }
-    const s = xpEnAttente.current ?? sourceXpPartie({ coups: history.length - 1, contreOrdi: !!ai, gagne: (resigned ? 3 - resigned : sc.winner) === 1, reprise: reprise.current });
+    const s = xpEnAttente.current ?? sourceXpPartie({ coups: history.length - 1, contreOrdi: !!ai, gagne: (resigned ? 3 - resigned : sc.winner) === 1, reprise: reprise.current, abandon: ai ? resigned === 1 : !!resigned });
     xpEnAttente.current = null;
     if (s) {
       const avant = readLocal<Serie | null>(SERIE_KEY, null);
@@ -721,7 +723,7 @@ export function Game({ size, komi, confirmTouch, onExit, opponent: ai, intro, on
         <div className="recit-auto">
           {recitEl}
           <aside className="comptage-auto" aria-label={tr('partie.mortes.aria')}>
-            {dead.size > 0 && <p>{fr(tr(sur ? 'partie.mortes.auto' : 'partie.mortes.explication'))}</p>}
+            {(dead.size > 0 || finiParMochi) && <p>{fr(tr(finiParMochi ? (dead.size ? 'partie.mortes.fini' : 'partie.mortes.finiSans') : sur ? 'partie.mortes.auto' : 'partie.mortes.explication'))}</p>}
             <button type="button" className="lien lien-discret" onClick={corriger}>{tr('partie.mortes.corriger')}</button>
           </aside>
         </div>

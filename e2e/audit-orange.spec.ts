@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { basLibre } from './onglet';
 import { brancher, fauxServeur } from './fauxSupabase';
-import { ouvrirLancementOrdi, plateau, toucherCta } from './plateau';
+import { choisirMode, ouvrirLancementOrdi, plateau } from './plateau';
 
 // Issue #382 : défauts 🟠 de l'audit visuel du 02/10 (docs/qa/audit-visuel-2026-10-02.md).
 // n° 1 : plus de vide sous le plateau d'un problème, la consigne de Mochi est dessous, visible au-dessus de la barre.
@@ -69,9 +69,9 @@ test.describe('320 × 568', () => {
   test('« Crée ton compte » : le champ et l’action principale sont visibles sans défiler', async ({ browser, baseURL }) => {
     const ctx = await browser.newContext({ viewport: { width: 320, height: 568 }, baseURL, locale: 'fr-FR',
       storageState: { cookies: [], origins: [{ origin: baseURL!, localStorage: [{ name: 'go.consentement.v1', value: 'refuse' }, { name: 'go.connait-go.v1', value: '"sait"' }] }] } });
-    const page = await brancher(ctx, fauxServeur(), { 'go.essai.v1': JSON.stringify({ terminees: 3 }) });
+    const page = await brancher(ctx, fauxServeur());
     await page.goto('/');
-    await toucherCta(page);
+    await choisirMode(page, 'en_ligne');
     await expect(page.getByTestId('creer-compte')).toBeVisible();
     const action = page.getByRole('button', { name: 'Recevoir mon code' });
     const b = await action.boundingBox();

@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { brancher, CODE, fauxServeur, JETON, PARTIE, type FauxServeur } from './fauxSupabase';
-import { plateau, toucherCta } from './plateau';
+import { choisirMode, plateau } from './plateau';
 
 // #353 : une adresse qui a déjà un compte ne bloque plus. Cas de Florian : une ancienne session anonyme (défi d'hier)
 // et un vrai compte. La liaison refusée bascule tout de suite en « Connecte-toi » (code `email`, sans créer de compte).
@@ -81,9 +81,9 @@ test('« J’ai déjà un compte » : adresse inconnue → message, puis compte 
   const serveur = fauxServeur();
   serveur.compteExistant('fds@exemple.test', 'Florian');
   const ctx = await browser.newContext(options(baseURL, 320, 'fr-FR', 'dark'));
-  const page = await brancher(ctx, serveur, { 'go.essai.v1': JSON.stringify({ terminees: 3 }) });
+  const page = await brancher(ctx, serveur);
   await page.goto('/');
-  await toucherCta(page);
+  await choisirMode(page, 'en_ligne');
   const ecran = page.getByTestId('creer-compte');
   await expect(page.getByRole('heading', { name: 'Crée ton compte' })).toBeVisible();
   await ecran.getByRole('button', { name: 'J’ai déjà un compte' }).click();
@@ -110,8 +110,8 @@ test('« J’ai déjà un compte » : adresse inconnue → message, puis compte 
   await page.getByRole('button', { name: 'Recevoir mon code' }).click();
   await expect(page.getByTestId('connexion-bascule')).toHaveCount(0);
   await page.getByLabel('Code à 6 chiffres').fill(CODE);
-  // Compte complet : l'action demandée (4e partie) reprend.
-  await expect(plateau(page)).toBeVisible();
+  // Compte complet : l'action demandée (jouer en ligne) reprend.
+  await expect(page.getByTestId('direct-choix')).toBeVisible();
   expect(serveur.emailsEnvoyes).toEqual([{ email: 'fds@exemple.test', type: 'connexion' }]);
   await ctx.close();
 });

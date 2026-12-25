@@ -1,6 +1,6 @@
 import { expect, test, type Browser, type Page } from '@playwright/test';
 import { brancher, fauxServeur, JETON, PARTIE, type FauxServeur } from './fauxSupabase';
-import { plateau, toucherCta } from './plateau';
+import { choisirMode, plateau } from './plateau';
 
 // #354 : « Continuer avec Google » (docs/growth/connexion-google-apple.md, phase 1). Supabase simulé
 // (e2e/fauxSupabase.ts) : `/auth/v1/authorize` renvoie aussitôt vers l'app avec la session dans le fragment.
@@ -34,11 +34,11 @@ async function ciblesDe44(page: Page, zone: string) {
 test('Google : case d’âge, aller-retour, pseudo jamais pré-rempli, puis la partie demandée démarre (390 px)', async ({ browser, baseURL }) => {
   const serveur = fauxServeur();
   serveur.compteGoogle({ email: 'florian.google@exemple.test', nom: 'Florian Dupont' });
-  const { ctx, page } = await telephone(browser, baseURL, serveur, { stockage: { 'go.essai.v1': JSON.stringify({ terminees: 3 }) } });
+  const { ctx, page } = await telephone(browser, baseURL, serveur);
   const erreurs: string[] = [];
   page.on('pageerror', e => erreurs.push(e.message));
   await page.goto('/');
-  await toucherCta(page);
+  await choisirMode(page, 'en_ligne');
   const ecran = page.getByTestId('creer-compte');
   const google = ecran.getByRole('button', { name: 'Continuer avec Google' });
   await expect(google).toBeVisible();
@@ -78,8 +78,8 @@ test('Google : case d’âge, aller-retour, pseudo jamais pré-rempli, puis la p
   await pseudo.fill('Flo_go');
   await expect(page.getByText('Flo_go est libre.')).toBeVisible();
   await page.getByRole('button', { name: 'C’est mon pseudo' }).click();
-  // L'action demandée (4e partie) reprend.
-  await expect(plateau(page)).toBeVisible();
+  // L'action demandée (jouer en ligne) reprend.
+  await expect(page.getByTestId('direct-choix')).toBeVisible();
   expect(erreurs).toEqual([]);
   await ctx.close();
 });
@@ -116,14 +116,14 @@ test('compte existant (même e-mail) : Google connecte directement, sans écran 
   const serveur = fauxServeur();
   serveur.compteExistant('fds@exemple.test', 'Florian');
   serveur.compteGoogle({ email: 'fds@exemple.test', nom: 'Florian D.' });
-  const { ctx, page } = await telephone(browser, baseURL, serveur, { stockage: { 'go.essai.v1': JSON.stringify({ terminees: 3 }) } });
+  const { ctx, page } = await telephone(browser, baseURL, serveur);
   await page.goto('/');
-  await toucherCta(page);
+  await choisirMode(page, 'en_ligne');
   await page.getByTestId('creer-compte').getByRole('button', { name: 'J’ai déjà un compte' }).click();
   // Connexion : pas de case d'âge, Google tout de suite.
   await expect(page.getByRole('checkbox')).toHaveCount(0);
   await page.getByRole('button', { name: 'Continuer avec Google' }).click();
-  await expect(plateau(page)).toBeVisible();
+  await expect(page.getByTestId('direct-choix')).toBeVisible();
   await expect(page.getByTestId('pseudo-obligatoire')).toHaveCount(0);
   await ctx.close();
 });
@@ -131,12 +131,12 @@ test('compte existant (même e-mail) : Google connecte directement, sans écran 
 test('Google annulé : retour sur « Crée ton compte » avec une phrase claire', async ({ browser, baseURL }) => {
   const serveur = fauxServeur();
   serveur.compteGoogle({ email: 'x@exemple.test', nom: 'X', annule: true });
-  const { ctx, page } = await telephone(browser, baseURL, serveur, { stockage: { 'go.essai.v1': JSON.stringify({ terminees: 3 }) } });
+  const { ctx, page } = await telephone(browser, baseURL, serveur);
   await page.goto('/');
-  await toucherCta(page);
+  await choisirMode(page, 'en_ligne');
   await page.getByRole('checkbox').check();
   await page.getByRole('button', { name: 'Continuer avec Google' }).click();
-  await expect(page.getByTestId('creer-compte')).toHaveAttribute('data-raison', 'parties');
+  await expect(page.getByTestId('creer-compte')).toHaveAttribute('data-raison', 'en_ligne');
   await expect(page.getByRole('alert')).toHaveText('Connexion annulée. Réessaie, ou reçois un code par e-mail.');
   expect(await page.evaluate(() => location.hash)).toBe('');
   await ctx.close();
@@ -144,9 +144,9 @@ test('Google annulé : retour sur « Crée ton compte » avec une phrase claire'
 
 test('Messenger sur iPhone : pas de Google, le code en action principale, la consigne pour Safari (390 px)', async ({ browser, baseURL }) => {
   const serveur = fauxServeur();
-  const { ctx, page } = await telephone(browser, baseURL, serveur, { userAgent: UA_MESSENGER_IOS, stockage: { 'go.essai.v1': JSON.stringify({ terminees: 3 }) } });
+  const { ctx, page } = await telephone(browser, baseURL, serveur, { userAgent: UA_MESSENGER_IOS });
   await page.goto('/');
-  await toucherCta(page);
+  await choisirMode(page, 'en_ligne');
   const ecran = page.getByTestId('creer-compte');
   await expect(ecran.getByRole('button', { name: 'Recevoir mon code' })).toHaveClass(/primary/);
   await expect(page.getByTestId('bouton-google')).toHaveCount(0);
@@ -159,9 +159,9 @@ test('Messenger sur iPhone : pas de Google, le code en action principale, la con
 
 test('Messenger sur Android : pas de Google, lien pour ouvrir dans Chrome (anglais, 320 px)', async ({ browser, baseURL }) => {
   const serveur = fauxServeur();
-  const { ctx, page } = await telephone(browser, baseURL, serveur, { largeur: 320, locale: 'en-US', userAgent: UA_MESSENGER_ANDROID, stockage: { 'go.essai.v1': JSON.stringify({ terminees: 3 }) } });
+  const { ctx, page } = await telephone(browser, baseURL, serveur, { largeur: 320, locale: 'en-US', userAgent: UA_MESSENGER_ANDROID });
   await page.goto('/?lang=en');
-  await toucherCta(page);
+  await choisirMode(page, 'en_ligne');
   await expect(page.getByTestId('bouton-google')).toHaveCount(0);
   const lien = page.getByRole('link', { name: 'Prefer Google? Open the game in Chrome.' });
   await expect(lien).toHaveAttribute('href', /^intent:\/\/localhost:\d+\/\?lang=en#Intent;scheme=http;package=com\.android\.chrome;S\.browser_fallback_url=/);
@@ -172,9 +172,9 @@ test('Messenger sur Android : pas de Google, lien pour ouvrir dans Chrome (angla
 
 test('sans VITE_AUTH_GOOGLE : aucun bouton Google ni aide', async ({ browser, baseURL }) => {
   const serveur = fauxServeur();
-  const { ctx, page } = await telephone(browser, baseURL, serveur, { google: false, userAgent: UA_MESSENGER_IOS, stockage: { 'go.essai.v1': JSON.stringify({ terminees: 3 }) } });
+  const { ctx, page } = await telephone(browser, baseURL, serveur, { google: false, userAgent: UA_MESSENGER_IOS });
   await page.goto('/');
-  await toucherCta(page);
+  await choisirMode(page, 'en_ligne');
   await expect(page.getByRole('button', { name: 'Recevoir mon code' })).toBeVisible();
   await expect(page.getByTestId('bouton-google')).toHaveCount(0);
   await expect(page.getByTestId('aide-navigateur')).toHaveCount(0);

@@ -1,6 +1,6 @@
 import { expect, test, type Browser, type Locator, type Page } from '@playwright/test';
 import { brancher, fauxServeur, JETON, PARTIE, type FauxServeur } from './fauxSupabase';
-import { plateau, toucherCta } from './plateau';
+import { choisirMode, plateau } from './plateau';
 
 // #411 : Google, Apple, Facebook à côté du code par e-mail (docs/growth/connexion-sociale.md). Réseau simulé
 // (e2e/fauxSupabase.ts) : `/auth/v1/authorize` renvoie aussitôt vers l'app, session dans le fragment ou erreur ;
@@ -9,7 +9,6 @@ import { plateau, toucherCta } from './plateau';
 
 const CAPTURES = process.env.CAPTURES_411;
 const TOUS = { 'e2e.google': '1', 'e2e.apple': '1', 'e2e.facebook': '1' };
-const ESSAI_FINI = { 'go.essai.v1': JSON.stringify({ terminees: 3 }) };
 const ANONYME = '00000000-0000-4000-8000-0000000000aa';
 
 async function telephone(browser: Browser, baseURL: string | undefined, serveur: FauxServeur,
@@ -62,9 +61,9 @@ function partieSansCompte(serveur: FauxServeur) {
 
 test('trois fournisseurs : même ordre, charte de chaque marque, 48 px, puis « ou » et le code (390 clair, puis sombre)', async ({ browser, baseURL }) => {
   const serveur = fauxServeur();
-  const { ctx, page, erreurs } = await telephone(browser, baseURL, serveur, { stockage: { ...TOUS, ...ESSAI_FINI } });
+  const { ctx, page, erreurs } = await telephone(browser, baseURL, serveur, { stockage: TOUS });
   await page.goto('/');
-  await toucherCta(page);
+  await choisirMode(page, 'en_ligne');
   const ecran = page.getByTestId('creer-compte');
   const g = ecran.getByRole('button', { name: 'Continuer avec Google' });
   const a = ecran.getByRole('button', { name: 'Continuer avec Apple' });
@@ -100,18 +99,18 @@ test('trois fournisseurs : même ordre, charte de chaque marque, 48 px, puis « 
 
 test('drapeaux : un fournisseur non réglé n’apparaît jamais (Google et Facebook seuls ; aucun)', async ({ browser, baseURL }) => {
   const serveur = fauxServeur();
-  const deux = await telephone(browser, baseURL, serveur, { stockage: { 'e2e.google': '1', 'e2e.facebook': '1', ...ESSAI_FINI } });
+  const deux = await telephone(browser, baseURL, serveur, { stockage: { 'e2e.google': '1', 'e2e.facebook': '1' } });
   await deux.page.goto('/');
-  await deux.page.locator('.cta').click();
+  await choisirMode(deux.page, 'en_ligne');
   await expect(deux.page.getByTestId('bouton-google')).toBeVisible();
   await expect(deux.page.getByTestId('bouton-facebook')).toBeVisible();
   await expect(deux.page.getByTestId('bouton-apple')).toHaveCount(0);
   expect(await haut(deux.page.getByTestId('bouton-google'))).toBeLessThan(await haut(deux.page.getByTestId('bouton-facebook')));
   await deux.ctx.close();
 
-  const aucun = await telephone(browser, baseURL, serveur, { stockage: ESSAI_FINI });
+  const aucun = await telephone(browser, baseURL, serveur);
   await aucun.page.goto('/');
-  await aucun.page.locator('.cta').click();
+  await choisirMode(aucun.page, 'en_ligne');
   await expect(aucun.page.getByRole('button', { name: 'Recevoir mon code' })).toBeVisible();
   await expect(aucun.page.getByTestId('fournisseurs')).toHaveCount(0);
   await expect(aucun.page.getByTestId('aide-navigateur')).toHaveCount(0);
@@ -121,9 +120,9 @@ test('drapeaux : un fournisseur non réglé n’apparaît jamais (Google et Face
 test('Facebook de bout en bout : case d’âge, aller-retour, pseudo exigé et jamais pré-rempli, la partie démarre (320 × 568, sombre)', async ({ browser, baseURL }) => {
   const serveur = fauxServeur();
   serveur.compteSocial('facebook', { email: 'fanny@exemple.test', nom: 'Fanny Martin' });
-  const { ctx, page, erreurs } = await telephone(browser, baseURL, serveur, { largeur: 320, sombre: true, stockage: { ...TOUS, ...ESSAI_FINI } });
+  const { ctx, page, erreurs } = await telephone(browser, baseURL, serveur, { largeur: 320, sombre: true, stockage: TOUS });
   await page.goto('/');
-  await toucherCta(page);
+  await choisirMode(page, 'en_ligne');
   const ecran = page.getByTestId('creer-compte');
   await expect(ecran.getByTestId('bouton-facebook')).toBeVisible();
   await sansDefilementHorizontal(page);
@@ -146,7 +145,7 @@ test('Facebook de bout en bout : case d’âge, aller-retour, pseudo exigé et j
   await pseudo.fill('Fanny_go');
   await expect(page.getByText('Fanny_go est libre.')).toBeVisible();
   await page.getByRole('button', { name: 'C’est mon pseudo' }).click();
-  await expect(plateau(page)).toBeVisible();
+  await expect(page.getByTestId('direct-choix')).toBeVisible();
   expect(serveur.profiles.find(p => p.id === '00000000-0000-4000-8000-00000000009f')?.username).toBe('Fanny_go');
   expect(erreurs).toEqual([]);
   await ctx.close();
@@ -155,12 +154,12 @@ test('Facebook de bout en bout : case d’âge, aller-retour, pseudo exigé et j
 test('Apple annulé : retour sur « Crée ton compte », phrase claire, rien de perdu', async ({ browser, baseURL }) => {
   const serveur = fauxServeur();
   serveur.compteSocial('apple', { email: 'x@exemple.test', nom: 'X', annule: true });
-  const { ctx, page } = await telephone(browser, baseURL, serveur, { stockage: { ...TOUS, ...ESSAI_FINI } });
+  const { ctx, page } = await telephone(browser, baseURL, serveur, { stockage: TOUS });
   await page.goto('/');
-  await toucherCta(page);
+  await choisirMode(page, 'en_ligne');
   await page.getByRole('checkbox').check();
   await page.getByRole('button', { name: 'Continuer avec Apple' }).click();
-  await expect(page.getByTestId('creer-compte')).toHaveAttribute('data-raison', 'parties');
+  await expect(page.getByTestId('creer-compte')).toHaveAttribute('data-raison', 'en_ligne');
   await expect(page.getByRole('alert').filter({ hasText: 'Connexion' })).toHaveText('Connexion annulée. Réessaie, ou reçois un code par e-mail.');
   expect(await page.evaluate(() => location.hash)).toBe('');
   // Rien n'a changé : les trois boutons et le code sont toujours là.

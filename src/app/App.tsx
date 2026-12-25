@@ -181,7 +181,7 @@ if (RETOUR_GOOGLE) {
     try { history.replaceState(history.state, '', location.pathname); } catch { /* adresse inchangée */ }
   } else if (action !== 'ajout') noterConnexionPar(fournisseur);
 }
-const RAISONS: readonly Raison[] = ['parties', 'lecons', 'problemes', 'placement', 'import', 'defi', 'en_ligne', 'serie'];
+const RAISONS: readonly Raison[] = ['lecons', 'problemes', 'placement', 'import', 'defi', 'en_ligne', 'serie'];
 const ECRAN_COMPTE_AU_RETOUR = RETOUR_GOOGLE?.raison && (RAISONS as readonly string[]).includes(RETOUR_GOOGLE.raison)
   ? { raison: RETOUR_GOOGLE.raison as Raison, reprise: RETOUR_GOOGLE.reprise as Reprise | null } : null;
 const DEFI_AU_RETOUR = LIEN_DEFI === null && RETOUR_GOOGLE?.defi ? RETOUR_GOOGLE.defi : null;
@@ -535,7 +535,7 @@ export function App() {
    */
   function garde(a: Acces, reprise: Reprise | null = null): boolean {
     if (accord === 'demander' && etat === 'complet' && (a.quoi === 'en_ligne' || a.quoi === 'defi')) { setVoirAccord(reprise ?? true); return false; }
-    const d = decider(a, etat, terminees, COMPTES);
+    const d = decider(a, etat, COMPTES);
     if (d.ok) return true;
     if (!COMPTES) return false;
     void chargerSupabase();
@@ -577,7 +577,7 @@ export function App() {
 
   /** Ouvre une leçon, si l'essai le permet (leçons 1 à 3 sans compte). Hors d'Apprendre, par-dessus l'écran (#640). */
   /** #343 : vrai si la leçon de ce rang (0 = leçon 1) demande un compte (carte de la prochaine leçon, page d'un thème). */
-  const compteRequisLecon = (rang: number) => !decider({ quoi: 'lecon', rang }, etat, terminees, COMPTES).ok;
+  const compteRequisLecon = (rang: number) => !decider({ quoi: 'lecon', rang }, etat, COMPTES).ok;
 
   function ouvrirLecon(id: string) {
     const rang = LESSONS.findIndex(l => l.id === id);
@@ -1162,7 +1162,7 @@ export function App() {
   } else if (tab === 'problemes') {
     activite = activitePb;
     screen = <Puzzles retour={retourPose} db={supabase} userId={compteId} sessionLoading={session === undefined} confirmTouch={settings.confirmTouch} onCompte={ouvrirCompte}
-      essai={decider({ quoi: 'probleme' }, etat, terminees, COMPTES).ok ? undefined : () => { garde({ quoi: 'probleme' }, { quoi: 'problemes' }); }}
+      essai={decider({ quoi: 'probleme' }, etat, COMPTES).ok ? undefined : () => { garde({ quoi: 'probleme' }, { quoi: 'problemes' }); }}
       lien={LIEN_DU_JOUR} lienVersion={VERSION_DU_LIEN} depuisRappel={ARRIVEE_RAPPEL || duJourDirect} onDuJour={setDuJourOuvert} onActivite={setActivitePb} celebrer={settings.celebrations} racine={racineProblemes} rappelAmi={rappelGoDuJour}
       onApprendre={versLecon1 && LESSONS[0] ? () => { setVersLecon1(false); ouvrirLecon(LESSONS[0].id); } : undefined}
       erreurs={{ n: revisionsDues, ouvrir: ouvrirErreurs }} ouvrirId={pbAOuvrir} onOuvert={surProbleme} />;

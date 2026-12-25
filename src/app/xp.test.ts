@@ -193,6 +193,10 @@ describe('sourceXpPartie (#233, P4 et P5)', () => {
   it('9 coups ou moins : rien', () => {
     expect(sourceXpPartie({ coups: 9, contreOrdi: true, gagne: true, reprise: false })).toBeNull();
   });
+  it('une partie abandonnée par le joueur : rien, même longue (#756) ; l’abandon de l’ordi reste une victoire', () => {
+    expect(sourceXpPartie({ coups: 60, contreOrdi: true, gagne: false, reprise: false, abandon: true })).toBeNull();
+    expect(sourceXpPartie({ coups: 60, contreOrdi: true, gagne: true, reprise: false, abandon: false })).toBe('victoire');
+  });
   it('une partie reprise depuis la revue ne redonne pas d’XP, même gagnée (P5)', () => {
     expect(sourceXpPartie({ coups: 60, contreOrdi: true, gagne: true, reprise: true })).toBeNull();
     expect(sourceXpPartie({ coups: 60, contreOrdi: true, gagne: false, reprise: true })).toBeNull();
