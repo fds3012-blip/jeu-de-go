@@ -3,7 +3,7 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { ALL_PUZZLES, CALENDRIER_GO_DU_JOUR, estGoDuJour } from '../src/content/puzzles';
 import { parsePuzzles } from '../src/data/puzzles';
-import { problemeDuJour, problemeDuNumero } from '../src/app/goDuJour';
+import { problemeDeVersion, problemeDuJour } from '../src/app/goDuJour';
 import { choisirLangue } from '../src/content/i18n';
 import { genererGoDuJour } from './goDuJour';
 
@@ -26,10 +26,12 @@ describe.skipIf(process.env.MAJ_GO_DU_JOUR === '1')('Go du jour léger (#433) : 
     // #733 : la liste du Go du jour est celle du calendrier (les lots à la demande n'y sont pas), comme dans l'écran des problèmes.
     const complets = parsePuzzles(ALL_PUZZLES).filter(p => estGoDuJour(p.id));
     for (let n = -3; n <= 2 * complets.length + 5; n++) {
-      const complet = problemeDuNumero(complets, n);
-      const leger = problemeDuJour(n);
-      expect(leger && { id: leger.id, title: leger.title, rows: leger.rows }, `n° ${n}`)
-        .toEqual(complet && { id: complet.id, title: complet.title, rows: complet.rows });
+      for (const version of ['tous', 'debutant'] as const) {
+        const complet = problemeDeVersion(complets, n, version);
+        const leger = problemeDuJour(n, version);
+        expect(leger && { id: leger.id, title: leger.title, rows: leger.rows }, `n° ${n} ${version}`)
+          .toEqual(complet && { id: complet.id, title: complet.title, rows: complet.rows });
+      }
     }
   });
 });

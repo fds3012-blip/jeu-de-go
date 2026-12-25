@@ -174,6 +174,9 @@ export const en = {
   'pb.invitationCourte.apres': ' on all your devices.',
   'pb.creerCompte': 'Create my account',
   'pb.numero': '#{numero}',
+  'pb.version.aria': 'Daily Go level',
+  'pb.version.debutant': 'Beginner',
+  'pb.version.tous': 'Everyone',
   'pb.aide.avant': 'From easiest to hardest. A stone is in ',
   'pb.aide.mot': 'atari',
   'pb.aide.apres': ' when it has only one liberty left.',
@@ -434,6 +437,7 @@ export const en = {
   'installer.comment': 'How?',
 
   'partage.numero': 'Daily Go #{numero}',
+  'partage.numeroDebutant': 'Beginner Daily Go #{numero}',
   'partage.essais': { one: 'solved in {n} try', other: 'solved in {n} tries' },
   'partage.serie': 'streak {serie} 🔥',
   // Arrival from a shared link, for someone who has never played (#285)

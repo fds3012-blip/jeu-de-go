@@ -42,12 +42,12 @@ import { SceauLecon } from '../ui/SceauLecon';
 import { aFeter, FETES_KEY } from './fetesPaliers';
 import { SerieDuJour } from '../ui/SerieDuJour';
 import { jalonFranchi, type Jalon } from './jalonsSerie';
-import { SERIE_KEY, numeroDuJour, problemeDuNumero, serieVivante, textePartage, type Serie } from './goDuJour';
+import { SERIE_KEY, numeroDuJour, problemeDeVersion, serieVivante, textePartage, type Serie, type Version } from './goDuJour';
 import '../ui/apprendre.css';
 import { Glacon, PierreGivree } from '../ui/Glacon';
 import { lireReserveAppareil } from './gelAppareil';
 import { inviterCompte, serieAffichee } from './serieLocale';
-import { goDuJourFaitAppareil, serieGardeeAppareil, validerDefi } from './defiAppareil';
+import { garderVersion, goDuJourFaitAppareil, serieGardeeAppareil, validerDefi, versionAppareil } from './defiAppareil';
 import { PastilleSerie } from '../ui/PastilleSerie';
 import { noterProblemeRate } from './revisionsAppareil';
 import { noterRediteAppareil, repriseDeLeconFaite, suivreEnRevisionAppareil } from './rediteAppareil';
@@ -83,6 +83,8 @@ interface Props {
   onCompte?: () => void;
   /** Numéro demandé par un lien partagé `?go-du-jour=N` : ouvre directement le Go du jour (issue #75). */
   lien?: number | null;
+  /** #743 : version demandée par ce lien (`?niveau=debutant`), « Pour tous » sinon. */
+  lienVersion?: Version;
   /** Prévient quand le Go du jour est ouvert : la fenêtre de consentement attend, comme pendant une partie. */
   onDuJour?: (ouvert: boolean) => void;
   /** Réglage « Célébrations » : la pierre givrée se pose avec un rebond quand un gel est gagné. */
@@ -132,14 +134,16 @@ function Difficulte({ d }: { d: number }) {
 let listeGardee = { tous: false, parTheme: false };
 
 /** Onglet Problèmes : problème du jour, problèmes de base, cote problèmes et série de jours. */
-export function Puzzles({ db, userId, sessionLoading, confirmTouch, onCompte, lien = null, onDuJour, celebrer = true, racine = 0, onApprendre, essai, depuisRappel = false, rappelAmi = false, onActivite, retour, erreurs, ouvrirId = null, onOuvert }: Props) {
+export function Puzzles({ db, userId, sessionLoading, confirmTouch, onCompte, lien = null, lienVersion = 'tous', onDuJour, celebrer = true, racine = 0, onApprendre, essai, depuisRappel = false, rappelAmi = false, onActivite, retour, erreurs, ouvrirId = null, onOuvert }: Props) {
   /** Ouvre un problème ; hors Go du jour pendant l'essai sans compte, c'est « Crée ton compte » qui s'ouvre (#343). */
   const ouvrirProbleme = (id: string) => { if (essai && id !== daily?.id) essai(); else setOpenId(id); };
   // Go du jour (issue #75) : le même pour tous, choisi dans la liste publique des problèmes de base, en heure de Paris.
   const [numero] = useState(() => numeroDuJour(new Date()));
   // #620 : « Montrer la série » éteint, la pastille de série disparaît aussi de Problèmes (#365).
   const { serieVisible } = usePreferences();
-  const daily = problemeDuNumero(DU_JOUR, numero);
+  // #743 : version Débutant ou Pour tous. Un lien partagé impose la sienne, sauf si le Go du jour est déjà fait.
+  const [version, setVersion] = useState<Version>(() => (lien !== null && !goDuJourFaitAppareil(numero) ? lienVersion : versionAppareil(numero)));
+  const daily = problemeDeVersion(DU_JOUR, numero, version);
   const [serieDuJour, setSerieDuJour] = useState<Serie | null>(() => readLocal<Serie | null>(SERIE_KEY, null));
   // Série protégée (issue #76) : gels en réserve, et gel gagné à l'instant (micro-célébration).
   const [gels, setGels] = useState(() => lireReserveAppareil().gels);
@@ -155,8 +159,8 @@ export function Puzzles({ db, userId, sessionLoading, confirmTouch, onCompte, li
   // Lien partagé : un numéro passé ouvre ce Go du jour-là (archive), comme sur Wordle ; un numéro à venir (ou 0)
   // n'est pas encore sorti : on ouvre celui d'aujourd'hui, et on le dit.
   const [archive, setArchive] = useState<number | null>(() => (lien !== null && lien >= 1 && lien < numero ? lien : null));
-  const pzArchive = archive !== null ? problemeDuNumero(DU_JOUR, archive) : undefined;
-  const [openId, setOpenId] = useState<string | null>(() => (pzArchive ? pzArchive.id : (lien !== null || depuisRappel) && daily ? daily.id : ouvrirId));
+  const pzArchive = archive !== null ? problemeDeVersion(DU_JOUR, archive, lienVersion) : undefined;
+  const [openId, setOpenId] = useState<string | null>(() => (pzArchive ? pzArchive.id : lien !== null ? problemeDeVersion(DU_JOUR, numero, lienVersion)?.id ?? null : depuisRappel && daily ? daily.id : ouvrirId));
   const [defiChange] = useState(() => lien !== null && archive === null && lien !== numero);
   const [retry, setRetry] = useState(0);
   // Liste « Tous les problèmes » ouverte (#196) ; on y revient après un problème ouvert depuis la grille.
@@ -348,8 +352,8 @@ export function Puzzles({ db, userId, sessionLoading, confirmTouch, onCompte, li
         </> : enSerie && recordTheme ? <InviterApp depuis="record" /> : undefined}
         suivant={versTheme ? tr('themes.suivant', { theme: tr(`themes.nom.${versTheme}`) }) : undefined}
         signaler={db && userId ? <LienSignalerProbleme db={db} probleme={open.id} onCompte={onCompte} /> : undefined}
-        duJour={enArchive ? { numero: archive, serie: 0, defiChange: false, archive: numero, gelGagne: false, celebrer, jalon: null, apprendre: onApprendre }
-          : estDuJour ? { numero, serie: serieVivante(serieDuJour, numero), defiChange, gelGagne, celebrer, jalon, apprendre: onApprendre,
+        duJour={enArchive ? { numero: archive, version: lienVersion, serie: 0, defiChange: false, archive: numero, gelGagne: false, celebrer, jalon: null, apprendre: onApprendre }
+          : estDuJour ? { numero, version, serie: serieVivante(serieDuJour, numero), defiChange, gelGagne, celebrer, jalon, apprendre: onApprendre,
             amis: db && userId && envoiDuJour ? <AmisDuJour db={db} numero={numero} apres={envoiDuJour} /> : null } : undefined}
         onEssai={estDuJour ? ok => { if (!ok) noterDuJour('rate'); } : undefined}
         rated={!!db && !!userId && online && !!stats && !stats.attempted.includes(open.id) && !solved.has(open.id)}
@@ -383,10 +387,11 @@ export function Puzzles({ db, userId, sessionLoading, confirmTouch, onCompte, li
           if (gain.serie && !goDuJourFaitAppareil(numero)) {
             const avant = readLocal<Serie | null>(SERIE_KEY, null);
             const { serie: s, gagne } = validerDefi('go_du_jour');
+            garderVersion({ fait: [numero, version] });
             setSerieDuJour(s);
             setJalon(jalonFranchi(avant, s, numero));
             if (gagne) { setGelGagne(true); setGels(lireReserveAppareil().gels); }
-            track(EVENTS.goDuJourResolu, { numero, essais, serie: s?.jours ?? 1, arrivee_par_lien: lien !== null, vu: gain.statut === 'vu', apres_rappel: rappelAmi });
+            track(EVENTS.goDuJourResolu, { numero, version, essais, serie: s?.jours ?? 1, arrivee_par_lien: lien !== null, vu: gain.statut === 'vu', apres_rappel: rappelAmi });
           }
           // #549 : la réussite fait-elle passer sa série à « maîtrisé » ? Une fois par série (les réussites ne se perdent pas).
           const sa = gain.palier && !enArchive ? serieDe(open) : undefined;
@@ -535,6 +540,12 @@ export function Puzzles({ db, userId, sessionLoading, confirmTouch, onCompte, li
           <div className="jour-tete">
             <h2 id="jour-titre" className="titre-pierres">{tr('accueil.goDuJour')} {numeroDuJourVu}{glacon}</h2>
             {pastille}
+          </div>
+          {/* #743 : deux versions du jour ; le jeu en propose une, un toucher donne l'autre et le choix est gardé. */}
+          <div className="seg jour-version" role="group" aria-label={tr('pb.version.aria')}>
+            {(['debutant', 'tous'] as const).map(v => (
+              <button type="button" key={v} aria-pressed={version === v} onClick={() => { setVersion(v); garderVersion({ choix: v }); }}>{tr(`pb.version.${v}`)}</button>
+            ))}
           </div>
           <DuJour pz={daily} onOpen={() => setOpenId(daily.id)} />
         </section>
@@ -691,14 +702,14 @@ function DuJour({ pz, onOpen }: { pz: Puzzle; onOpen: () => void }) {
 type Answer = { kind: 'ok' | 'wrong' | 'illegal'; p: number; text: string; n: number; comprise?: ErreurComprise | null };
 
 /** Bouton « Partager » du Go du jour : Web Share API, sinon copie dans le presse-papiers. Texte sans la réponse. */
-function Partager({ numero, essais, serie }: { numero: number; essais: number; serie: number }) {
+function Partager({ numero, version, essais, serie }: { numero: number; version: Version; essais: number; serie: number }) {
   const [etat, setEtat] = useState<'' | 'copie' | 'erreur'>('');
-  const p = textePartage(numero, essais, serie);
+  const p = textePartage(numero, essais, serie, version);
   async function partager() {
     if (typeof navigator.share === 'function') {
       try {
         await navigator.share({ text: p.texte, url: p.url });
-        track(EVENTS.goDuJourPartage, { numero, essais, methode: 'partage' });
+        track(EVENTS.goDuJourPartage, { numero, version, essais, methode: 'partage' });
         return;
       } catch (e) {
         if (e instanceof DOMException && e.name === 'AbortError') return; // le joueur a fermé la feuille de partage
@@ -707,7 +718,7 @@ function Partager({ numero, essais, serie }: { numero: number; essais: number; s
     try {
       await navigator.clipboard.writeText(p.complet);
       setEtat('copie');
-      track(EVENTS.goDuJourPartage, { numero, essais, methode: 'copie' });
+      track(EVENTS.goDuJourPartage, { numero, version, essais, methode: 'copie' });
     } catch {
       setEtat('erreur');
     }
@@ -738,7 +749,7 @@ function Partager({ numero, essais, serie }: { numero: number; essais: number; s
 
 /** `archive` : numéro d'aujourd'hui quand le joueur ouvre un Go du jour passé par un lien partagé. */
 interface DuJourInfo {
-  numero: number; serie: number; defiChange: boolean; archive?: number; gelGagne: boolean; celebrer: boolean;
+  numero: number; version: Version; serie: number; defiChange: boolean; archive?: number; gelGagne: boolean; celebrer: boolean;
   /** Jalon de série franchi à l'instant (#214). */
   jalon: Jalon | null;
   /** #285 : joueur arrivé par un lien sans avoir jamais joué. Après le problème, une seule action : la leçon 1. */
@@ -975,7 +986,7 @@ export function PuzzlePlayer({ puzzle, rang, duJour, confirmTouch, rated, onPrem
   // « Partager » reste l'action secondaire, à plat : l'ami peut renvoyer le défi à son tour.
   const versLecon1 = apprendreBtn && duJour && <>
     {apprendreBtn}
-    <Partager numero={duJour.numero} essais={tries} serie={serieVisible ? duJour.serie : 0} />
+    <Partager numero={duJour.numero} version={duJour.version} essais={tries} serie={serieVisible ? duJour.serie : 0} />
     <div className="row liens-du-jour"><button className="lien" onClick={showLine}>{tr('pb.voirSuite')}</button></div>
   </>;
 
@@ -1060,7 +1071,7 @@ export function PuzzlePlayer({ puzzle, rang, duJour, confirmTouch, rated, onPrem
             {duJour.archive !== undefined && onNext
               ? <button className="cta" onClick={onNext}>{tr('pb.duJourAujourdhui', { numero: duJour.archive })}</button>
               : suivantBtn}
-            <Partager numero={duJour.numero} essais={tries} serie={serieVisible ? duJour.serie : 0} />
+            <Partager numero={duJour.numero} version={duJour.version} essais={tries} serie={serieVisible ? duJour.serie : 0} />
             {duJour.gelGagne && (
               <p className={`gel-gagne${duJour.celebrer ? ' fete' : ''}`} role="status"><PierreGivree taille={18} />{fr(tr('pb.gelGagne'))}</p>
             )}

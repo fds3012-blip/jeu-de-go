@@ -69,4 +69,4 @@ Règles communes : pas de fausse urgence, pas de perte punitive (la série est p
 - Courbe des 9 adversaires : un nouveau joueur doit battre Pomme dans ses 3 premières parties et Caillou dans sa première semaine. Mesurée dans `equilibrage.md` (#179) : l'ordre est bon, mais Caillou → Bambou est un mur (proposition P1 : une part de hasard pour Bambou et Renard).
 - XP : le niveau 2 doit tomber pendant la première session (progrès offert, base UX).
 - Économie de progression (#233) : carte de toutes les récompenses, simulation sur 30 jours et incohérences restantes dans `economie.md`. Tenu : le niveau 2 tombe à J1, le niveau 3 dans la première semaine à 10 min/jour.
-- Go du jour : piste « Débutant » les 7 premiers jours (hypothèse de la base UX).
+- Go du jour : version « Débutant » livrée (#743), proposée selon le niveau et non les 7 premiers jours. À régler : `SEUIL_TOUS` (`src/app/versionDuJour.ts`), pour qu'au moins un débutant sur deux réussisse sans aide.
