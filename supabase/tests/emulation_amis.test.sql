@@ -281,7 +281,8 @@ select pg_temp.egal((public.bilan_semaine() ->> 'parties')::int, 4, 'les parties
 select pg_temp.connecte(:alice);
 select pg_temp.egal(public.mes_records() - 'meilleure_cote_le', jsonb_build_object('parties', 4, 'meilleure_cote', 1030,
   'serie_victoires', 3, 'serie_en_cours', 0), 'records d''Alice');
-select pg_temp.egal(public.mes_records() ->> 'meilleure_cote_le', to_char(now() at time zone 'Europe/Paris', 'YYYY-MM-DD'), 'date du record');
+-- La partie du record a 2 minutes : juste après minuit, elle date de la veille.
+select pg_temp.egal(public.mes_records() ->> 'meilleure_cote_le', to_char((now() - interval '2 minutes') at time zone 'Europe/Paris', 'YYYY-MM-DD'), 'date du record');
 select pg_temp.connecte(:gael);
 select pg_temp.egal(public.mes_records(), jsonb_build_object('parties', 0, 'meilleure_cote', null, 'meilleure_cote_le', null,
   'serie_victoires', 0, 'serie_en_cours', 0), 'aucune partie classée : rien');
