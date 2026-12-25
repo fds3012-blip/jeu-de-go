@@ -39,7 +39,7 @@ import { EVENTS, secondsSinceOpen, track, trackOnce } from '../data/analytics';
 import { compterEtape } from '../data/compteurs';
 import { ecouterPremierGeste } from './premierGeste';
 import { estArriveeRappel, etatRappel, partieDeNotification } from './rappelEtat';
-import { PARAM, PARAM_COURT, SERIE_KEY, numeroDuJour, numeroDuLien, problemeDuJour, type Serie } from './goDuJour';
+import { PARAM, PARAM_COURT, PARAM_NIVEAU, SERIE_KEY, numeroDuJour, numeroDuLien, problemeDuJour, versionDuLien, type Serie } from './goDuJour';
 import { battu, BILAN_KEY, dejaAffronte, enregistrer, fin, finTropTot, komiDepuisUrl, lireBilan, type Bilan, type Issue, type StatsPartie } from './bilan';
 import { fr } from '../ui/typo';
 import { Glacon } from '../ui/Glacon';
@@ -49,7 +49,7 @@ import { annoncerPerte, messagePerte } from './serieRecord';
 import { VISITE_KEY, etatFlamme, lireVisite, visiter } from './flamme';
 import { serieAffichee } from './serieLocale';
 import { messageGel } from './gel';
-import { goDuJourFaitAppareil, serieGardeeAppareil } from './defiAppareil';
+import { goDuJourFaitAppareil, serieGardeeAppareil, versionAppareil } from './defiAppareil';
 import { PastilleSerie } from '../ui/PastilleSerie';
 import { BarreNav, type Onglet } from '../ui/IconesNav';
 import { FeteNiveau } from '../ui/Niveau';
@@ -118,6 +118,7 @@ type Tab = Onglet;
 // Lu une fois au chargement ; le paramètre est ensuite retiré de l'adresse, pour qu'un rechargement ne compte pas
 // une deuxième arrivée : `arrivee_par_partage` part donc une seule fois par session.
 const LIEN_DU_JOUR = typeof location !== 'undefined' ? numeroDuLien(location.search) : null;
+const VERSION_DU_LIEN = LIEN_DU_JOUR !== null ? versionDuLien(location.search) : undefined;
 // #285 : l'ami arrivé par le lien n'a jamais joué sur cet appareil. Lu au chargement, avant que le problème n'écrive rien.
 const NOUVEAU_PAR_LIEN = LIEN_DU_JOUR !== null
   && jamaisJoue([PARTIES_KEY, LESSONS_KEY, SOLVED_KEY, VUS_KEY, SERIE_KEY, PLACEMENT_KEY].map(k => readLocal<unknown>(k, null)));
@@ -130,6 +131,7 @@ function noterArrivee() {
     const url = new URL(location.href);
     url.searchParams.delete(PARAM);
     url.searchParams.delete(PARAM_COURT);
+    url.searchParams.delete(PARAM_NIVEAU);
     history.replaceState(history.state, '', url.pathname + url.search + url.hash);
   } catch { /* adresse inchangée : sans conséquence */ }
 }
@@ -399,7 +401,7 @@ export function App() {
   const [partieFinie, setPartieFinie] = useState(false);
   useExercice(tab === 'jouer' && !!playing && !partieFinie);
   const numeroJour = numeroDuJour(new Date());
-  const duJour = problemeDuJour(numeroJour);
+  const duJour = problemeDuJour(numeroJour, versionAppareil(numeroJour));
   const duJourFait = goDuJourFaitAppareil(numeroJour);
   // #309 : « Rejouer » seulement après une partie finie contre cet adversaire.
   // Accueil v3 : un bilan contre l'ordi (appareil d'avant le compteur de parties, ou compteur abîmé) suffit à dire
@@ -1161,7 +1163,7 @@ export function App() {
     activite = activitePb;
     screen = <Puzzles retour={retourPose} db={supabase} userId={compteId} sessionLoading={session === undefined} confirmTouch={settings.confirmTouch} onCompte={ouvrirCompte}
       essai={decider({ quoi: 'probleme' }, etat, terminees, COMPTES).ok ? undefined : () => { garde({ quoi: 'probleme' }, { quoi: 'problemes' }); }}
-      lien={LIEN_DU_JOUR} depuisRappel={ARRIVEE_RAPPEL || duJourDirect} onDuJour={setDuJourOuvert} onActivite={setActivitePb} celebrer={settings.celebrations} racine={racineProblemes} rappelAmi={rappelGoDuJour}
+      lien={LIEN_DU_JOUR} lienVersion={VERSION_DU_LIEN} depuisRappel={ARRIVEE_RAPPEL || duJourDirect} onDuJour={setDuJourOuvert} onActivite={setActivitePb} celebrer={settings.celebrations} racine={racineProblemes} rappelAmi={rappelGoDuJour}
       onApprendre={versLecon1 && LESSONS[0] ? () => { setVersLecon1(false); ouvrirLecon(LESSONS[0].id); } : undefined}
       erreurs={{ n: revisionsDues, ouvrir: ouvrirErreurs }} ouvrirId={pbAOuvrir} onOuvert={surProbleme} />;
   } else if (tab === 'profil') {

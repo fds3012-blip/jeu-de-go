@@ -38,10 +38,10 @@ function contraste(a: string, b: string): number {
 
 test.describe('#290 : verdict de vie et mort en 320 × 640', () => {
   test.use({ viewport: { width: 320, height: 640 } });
-  // Go du jour n° 163 = q01 (réponse D2, yeux A1 et C1) ; n° 166 = r01 (réponse B2, espace de A1 à C2).
+  // Go du jour n° 140 = q01 (réponse D2, yeux A1 et C1) ; n° 117 = r01 (réponse B2, espace de A1 à C2).
   const CAS = [
-    { numero: 163, date: '2027-03-08T12:00:00+01:00', titre: 'Rends ton œil vrai', coup: 'D2', voir: ['A1', 'C1', 'D1', 'E1', 'D2'] },
-    { numero: 166, date: '2027-03-11T12:00:00+01:00', titre: 'Six points dans le coin', coup: 'B2', voir: ['A1', 'B1', 'C1', 'B2', 'C2'] },
+    { numero: 140, date: '2027-02-13T12:00:00+01:00', titre: 'Rends ton œil vrai', coup: 'D2', voir: ['A1', 'C1', 'D1', 'E1', 'D2'] },
+    { numero: 117, date: '2027-01-21T12:00:00+01:00', titre: 'Six points dans le coin', coup: 'B2', voir: ['A1', 'B1', 'C1', 'B2', 'C2'] },
   ];
   for (const schema of SCHEMAS) {
     for (const cas of CAS) {

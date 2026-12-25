@@ -162,6 +162,7 @@ export const fr = {
 
   // Texte partagé du Go du jour (#75)
   'partage.numero': 'Go du jour n° {numero}',
+  'partage.numeroDebutant': 'Go du jour débutant n° {numero}',
   'partage.essais': { one: 'résolu en {n} essai', other: 'résolu en {n} essais' },
   'partage.serie': 'série {serie} 🔥',
 

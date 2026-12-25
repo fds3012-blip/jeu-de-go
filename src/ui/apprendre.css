@@ -224,6 +224,7 @@
 .jour-tete { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); margin: var(--space-4) 0 10px; }
 .problemes .jour-tete h2 { margin: 0; }
 .jour-tete .serie { flex: none; }
+.jour-version { margin-bottom: var(--space-2); }
 /* Chargement : l'emplacement du problème du jour, avec les deux pierres qui tournent (nav.css). */
 .problemes-chargement { height: 420px; border-radius: var(--radius); background: color-mix(in srgb, var(--surface) 60%, var(--bg));
   display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--space-3); color: var(--muted); font-size: var(--fs-s); }
@@ -241,6 +242,8 @@
   .du-jour-plateau { --fenetre: 224px; -webkit-mask-image: linear-gradient(90deg, #000 78%, transparent); mask-image: linear-gradient(90deg, #000 78%, transparent); }
   .du-jour-corps { padding: var(--space-4); }
 }
+/* #743 : petit téléphone, le goban rapetisse pour que « Résoudre » reste en vue sous le choix de version. */
+@media (max-width: 599px) and (max-height: 640px) { .du-jour-plateau { --fenetre: 132px; } }
 .du-jour-cadre .board-wrap { border-radius: 0; box-shadow: none; margin: 0; }
 .du-jour-corps { padding: 2px var(--space-4) var(--space-4); }
 .du-jour-corps h3 { margin: 0; font-family: var(--font-titre); font-weight: var(--fw-titre); letter-spacing: var(--tracking-titre); font-size: var(--fs-2xl); line-height: 1.1; }

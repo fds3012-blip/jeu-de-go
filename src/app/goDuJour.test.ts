@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { BASE_PUZZLES } from '../content/puzzles';
+import { ALL_PUZZLES, BASE_PUZZLES, CALENDRIER_GO_DU_JOUR, estGoDuJour } from '../content/puzzles';
 import { parsePuzzles } from '../data/puzzles';
 import { toLabel } from '../go/coords';
-import { dateParis, numeroDuJour, numeroDuLien, problemeDuNumero, serieApres, serieVivante, textePartage } from './goDuJour';
+import { DEBUTANT, dateParis, numeroDuJour, numeroDuLien, problemeDeVersion, problemeDuNumero, serieApres, serieVivante, textePartage, versionDuLien } from './goDuJour';
+import { niveau } from './problemes';
 
 const liste = parsePuzzles(BASE_PUZZLES);
 
@@ -115,5 +116,50 @@ describe('série et texte de partage', () => {
       }
       expect(complet).not.toMatch(/\b[A-HJ-T](1[0-9]|[1-9])\b/);
     }
+  });
+});
+
+describe('version Débutant (#743)', () => {
+  const tous = parsePuzzles(ALL_PUZZLES).filter(p => estGoDuJour(p.id));
+
+  it('chaque problème est « Facile », en 9 × 9, dans le calendrier, et ne paraît qu’une fois par tour', () => {
+    expect(new Set(DEBUTANT).size).toBe(DEBUTANT.length);
+    for (const id of DEBUTANT) {
+      const p = tous.find(x => x.id === id);
+      expect(p && { taille: p.size, crans: niveau(p.difficulty).crans }, id).toEqual({ taille: 9, crans: 1 });
+    }
+  });
+
+  it('sur deux ans : toujours un problème facile, jamais celui de « Pour tous », jamais deux jours de suite le même', () => {
+    let veille = '';
+    for (let n = 1; n <= 730; n++) {
+      const d = problemeDeVersion(tous, n, 'debutant')!;
+      expect(DEBUTANT, `n° ${n}`).toContain(d.id);
+      expect(d.id, `n° ${n}`).not.toBe(problemeDeVersion(tous, n, 'tous')!.id);
+      expect(d.id, `n° ${n}`).not.toBe(veille);
+      veille = d.id;
+    }
+  });
+
+  it('« Pour tous » : les nos 1 à 109 ne changent pas, puis chaque problème passe une fois, 3 jours très durs d’affilée au plus', () => {
+    const jours = CALENDRIER_GO_DU_JOUR.map((_, i) => problemeDuNumero(tous, i + 1)!);
+    expect(jours.slice(0, 109).map(p => p.id)).toEqual(CALENDRIER_GO_DU_JOUR.slice(0, 109));
+    expect(jours.map(p => p.id).sort()).toEqual([...CALENDRIER_GO_DU_JOUR].sort());
+    expect(numeroDuJour(new Date('2027-01-14T12:00:00+01:00'))).toBe(110);
+    let suite = 0;
+    for (const p of jours.slice(109)) {
+      suite = p.difficulty >= 1100 ? suite + 1 : 0;
+      expect(suite, p.id).toBeLessThanOrEqual(3);
+    }
+    // Ordre publié : ces trois jours ne doivent plus bouger.
+    expect(jours.slice(109, 112).map(p => p.id)).toEqual([49, 128, 25].map(i => CALENDRIER_GO_DU_JOUR[109 + i]));
+  });
+
+  it('le partage dit la version, et son lien rouvre le même problème', () => {
+    const p = textePartage(90, 1, 0, 'debutant');
+    expect(p.texte).toBe('Go du jour débutant n° 90 · résolu en 1 essai');
+    expect(p.url).toBe('https://mochi-go.app/j/90?niveau=debutant');
+    expect(versionDuLien('?niveau=debutant&go-du-jour=90')).toBe('debutant');
+    expect(versionDuLien('?go-du-jour=90')).toBe('tous');
   });
 });

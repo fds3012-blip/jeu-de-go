@@ -13,7 +13,7 @@ import { attendrePierre, fantome, plateau, point } from './plateau';
 // Captures (JPEG) : docs/design/captures/noms-et-13x13.
 
 const CAPTURES = 'docs/design/captures/noms-et-13x13';
-// Horloge figée : le Go du jour n° 1 est le 27 septembre 2026 (e2e/go-du-jour.spec.ts) ; x04 est le n° 227.
+// Horloge figée : le Go du jour n° 1 est le 27 septembre 2026 (e2e/go-du-jour.spec.ts) ; x04 est le n° 256.
 const JOUR_1 = Date.parse('2026-09-27T12:00:00+02:00');
 const jourDu = (numero: number) => new Date(JOUR_1 + (numero - 1) * 864e5);
 
@@ -39,7 +39,7 @@ for (const [largeur, hauteur, theme] of [[320, 568, 'dark'], [320, 568, 'light']
     const erreurs: string[] = [];
     page.on('pageerror', e => erreurs.push(e.message));
     // « Confirmer au doigt » coupé dans le Profil : en 13 × 13, le problème demande quand même la seconde touche.
-    await ouvrirGoDuJour(page, 227, largeur, hauteur, theme, false);
+    await ouvrirGoDuJour(page, 256, largeur, hauteur, theme, false);
     await expect(page.getByRole('heading', { name: 'Le coin libre' })).toBeVisible();
     const svg = plateau(page, 13);
     await expect(svg).toBeVisible();
