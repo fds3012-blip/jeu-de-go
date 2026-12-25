@@ -406,7 +406,12 @@ export function App() {
   // #309 : « Rejouer » seulement après une partie finie contre cet adversaire.
   // Accueil v3 : un bilan contre l'ordi (appareil d'avant le compteur de parties, ou compteur abîmé) suffit à dire
   // qu'il a déjà joué : pas d'accueil « premier lancement » pour lui.
-  const home = accueil({ ...parties, n: Math.max(parties.n, Object.keys(bilan).length > 0 ? 1 : 0) }, done, { ...adv, fini: dejaAffronte(bilan, adv.id) }, settings.size, { numero: numeroJour, absence, duJourFait, titreDuJour: duJour?.title, serie });
+  // #757 : partie de découverte finie : l'accueil ne propose plus « ta première partie » ni la leçon des libertés, déjà vue.
+  const decouverteFinie = etatDecouverte(readLocal<unknown>(DECOUVERTE_KEY, null)) === 'finie';
+  const nbParties = Math.max(parties.n, Object.keys(bilan).length > 0 ? 1 : 0);
+  /** Découverte finie, aucune vraie partie : un seul prochain pas, la partie contre l'ordi (ni Go du jour ni leçon). */
+  const unSeulPas = decouverteFinie && nbParties === 0;
+  const home = accueil({ ...parties, n: nbParties }, done, { ...adv, fini: dejaAffronte(bilan, adv.id) }, settings.size, { numero: numeroJour, absence, duJourFait, titreDuJour: duJour?.title, serie }, decouverteFinie);
   // #695 : joueurs en ligne, relus à chaque retour à l'accueil ; inconnu (null) : moins que le seuil, l'ordi reste principal.
   const nbEnLigne = useJoueursEnLigne(COMPTES ? supabase : null, tab === 'jouer' && !playing);
   // #487 : tout premier lancement et aucune pierre posée (partie, leçon, problème, placement) : accueil épuré.
@@ -424,7 +429,7 @@ export function App() {
   const gardee = duJourFait || serieGardeeAppareil(numeroJour);
   const flamme = etatFlamme(serie, gardee);
   // #308 : après le placement, la carte « Leçon » suit le chapitre conseillé.
-  const leconConseillee = leconDeLAccueil(LESSONS, CHAPITRES, progress, placement);
+  const leconConseillee = leconDeLAccueil(LESSONS, CHAPITRES, decouverteFinie ? { ...progress, l1: Infinity } : progress, placement);
   // Notifications dans l'app (#367) : ce qui t'attend (défis où c'est ton tour, série, Go du jour, leçon en cours).
   // Calcul chargé après le premier écran (useAFaire.ts). Défis relus à chaque changement d'écran ; pas pendant une
   // partie (l'écran du défi suit déjà la sienne en temps réel). Rien au tout premier lancement, sauf un ami qui attend.
@@ -731,7 +736,8 @@ export function App() {
     const issue: Issue = winner === 0 ? 'egalite' : winner === 1 ? 'victoire' : 'defaite';
     if (issue !== 'egalite') setBilan(enregistrer(bilan, adv.id, issue === 'victoire'));
     // #251 : une partie finie sur un plateau presque vide ne consomme pas une partie à komi réduit.
-    if (finTropTot(stats)) setParties(rendrePartieOrdi(parties));
+    const fin = issue === 'egalite' || stats.abandon ? undefined : issue === 'victoire' ? stats.marge : -stats.marge;
+    setParties({ ...(finTropTot(stats) ? rendrePartieOrdi(parties) : parties), fin }); // #757 : l'accueil s'en souvient
     setResultat({ issue, stats });
   }
 
@@ -1186,7 +1192,7 @@ export function App() {
     const daily = duJour;
     // #429 : tous les modes en 1 toucher ; #432 : la partie en ligne classée en action principale dès le début.
     // #695 (révise #432) : l'ordi reste l'action principale tant qu'il y a moins de joueurs en ligne que le seuil.
-    const modes = modesAccueil({ comptes: COMPTES, enLigne: online, premierLancement: home.nouveau, joueursEnLigne: nbEnLigne });
+    const modes = modesAccueil({ comptes: COMPTES, enLigne: online, premierLancement: home.nouveau || unSeulPas, joueursEnLigne: nbEnLigne });
     const choisirMode = (m: Mode, depuis: Depuis) => {
       track(EVENTS.modeChoisi, { mode: m, depuis, principal: m === modes.principal });
       // #613 : la taille (et l'adversaire) se choisit au moment de jouer, dans la feuille de lancement ; avant la toute
@@ -1211,12 +1217,12 @@ export function App() {
           taille: partieEnCours.taille, coups: partieEnCours.coups, ouvrir: reprendre } : undefined}
         lancement={lancement} setLancement={setLancement} onJouer={m => { setLancement(null); lancer(m); }} onTaille={n => set({ size: n })} onChoisir={setAdversaire}
         modes={modes} onMode={choisirMode} defisAJouer={defisAJouer} horsLigne={!online}
-        probleme={daily && { numero, titre: daily.title, rows: daily.rows, reussi: duJourFait, etat: etatTuile(appel, duJourFait) }}
+        probleme={unSeulPas ? undefined : daily && { numero, titre: daily.title, rows: daily.rows, reussi: duJourFait, etat: etatTuile(appel, duJourFait) }}
         // #367 : « Aujourd'hui » est la liste « À faire » ; un toucher sur un élément en attente est mesuré.
         // Recette du 02/10 (S7) : Go du jour à faire → ouvert directement.
         // #646 : à faire, le Go du jour se pose sur l'accueil (activité), et sa sortie y ramène ; fait, l'onglet Problèmes.
         onProbleme={() => { mesurerAccueil('serie', 'goDuJour'); if (duJourFait) go('problemes'); else { par('problemes'); setDuJourDirect(true); } }}
-        lecon={leconConseillee && { titre: leconConseillee.title }}
+        lecon={unSeulPas ? undefined : leconConseillee && { titre: leconConseillee.title }}
         onLecon={() => { if (!leconConseillee) return; mesurerAccueil('lecon'); ouvrirLecon(leconConseillee.id); }}
         // Un seul appel à la fois (#236, N4) : pas de carte d'installation le jour où Mochi fait une annonce ;
         // quand elle se montre, la pastille « À faire » s'efface.
@@ -1235,7 +1241,7 @@ export function App() {
           if (!garde({ quoi: 'defi' }, { quoi: 'defis' })) return;
           setDefi({ vue: 'liste' }); window.scrollTo({ top: 0 });
         } } : undefined}
-        onPlacement={proposerPlacement(parties.n, placement, ouverture.retours) ? ouvrirPlacement : undefined}
+        onPlacement={!decouverteFinie && proposerPlacement(parties.n, placement, ouverture.retours) ? ouvrirPlacement : undefined}
         // #469 : « Révisions du jour (N) », carte secondaire dans « Aujourd'hui » (jamais au premier lancement).
         revisions={revisionsDues > 0 && !home.nouveau ? { n: revisionsDues, ouvrir: ouvrirErreurs } : undefined}
         // #440 : parties lentes où c'est à toi (« À toi de jouer (N) », point d'or) et recherche en cours.
