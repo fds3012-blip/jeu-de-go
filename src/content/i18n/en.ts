@@ -694,6 +694,8 @@ export const en = {
   'quiMene.encore': { one: '{n} more time this game', other: '{n} more times this game' },
   'partie.mortes.explication': 'Grayed-out stones are dead: they can’t live anymore, so they count as prisoners.',
   'partie.mortes.auto': 'I counted for you: grayed-out stones can’t live anymore, so they become prisoners.',
+  'partie.mortes.fini': 'I finished the game in my head: grayed-out stones get captured.',
+  'partie.mortes.finiSans': 'I finished the game in my head: every group lives.',
   'partie.mortes.corriger': 'Fix dead stones',
   'partie.mortes.doute': 'I’m not sure about some groups. Tap a group if it’s dead, tap it again if it’s alive.',
   'partie.mortes.toucher': 'Tap a group to fix it.',

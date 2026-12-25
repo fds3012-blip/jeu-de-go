@@ -7,6 +7,7 @@
 // dans un Web Worker ; s'il ne démarre pas (pas de Worker, pas de backend, réseau introuvable),
 // ils se replient sur le moteur simple, sans rien casser.
 import { chooseMove, chooseMoveDetail, gainDuCoup, isLegalMove, OPPONENTS, opponent, raisonFrontiere, raisonPoints, reponseAccommodante, SEUIL_POINTS, type CoupExplique, type EngineOptions, type KataGoLevel, type Opponent, type OpponentId, type Raison, type Style } from './simple';
+import { comptageFini, FIN, mortsEnFinissant } from './finirPartie';
 import { comptageSur, PREUVE, trancherParPreuve, type Tranche } from './comptageSur';
 import { delaiAnalyse, delaiPing, delaiTache, DelaiDepasse, echelleDelais, estDelaiDepasse, estMoteurBloque, MoteurBloque, reglerEchelleDelais, sousDelai } from './delais';
 import { comptageAuto, deadStones, groupesIncertains, ownership as ownershipSimple, type ComptageAuto, type DeadOptions } from './dead';
@@ -205,13 +206,23 @@ async function simpleMove(pos: Position, lvl: Opponent, opts: EngineOptions): Pr
  * de KataGo s'il est déjà chargé (on ne télécharge rien pour ça) : un désaccord rend le groupe incertain.
  * `opts.sur` (#486, 3 premières parties) : les groupes discutables à petit enclos passent par une preuve exacte et
  * bornée (voir comptageSur.ts), qui l'emporte ; les incertains qu'elle ne tranche pas ne sont plus proposés morts. Jamais plus de
- * DELAI_PREUVE_MS d'attente : au-delà, le doute reste.
+ * DELAI_PREUVE_MS d'attente : au-delà, le doute reste. S'il en reste, Mochi finit la partie dans sa tête (#751,
+ * finirPartie.ts) : plus rien d'incertain, `finis` dit combien de pierres ont été jugées ainsi. En échec, le doute reste.
  */
-export async function proposeComptage(pos: Position, komi: number, opts: { sur?: boolean } = {}): Promise<ComptageAuto & { prouves?: number }> {
+export async function proposeComptage(pos: Position, komi: number, opts: { sur?: boolean } = {}): Promise<ComptageAuto & { prouves?: number; finis?: number }> {
   const r = await demander(ask, { kind: 'dead', pos }, delaiComptage(pos.size));
   const base: ComptageAuto = r?.dead && r.incertains ? { dead: r.dead, incertains: r.incertains } : await later(() => comptageAuto(pos));
   const avis = await avisKataGo(pos, komi, base);
-  return opts.sur ? comptageSur(pos, avis, await trancher(pos, avis)) : avis;
+  if (!opts.sur) return avis;
+  const c = comptageSur(pos, avis, await trancher(pos, avis));
+  if (!c.incertains.length) return c;
+  try { return { ...comptageFini(c, await finir(pos, c.incertains)), finis: c.incertains.length }; } catch { return c; }
+}
+
+/** Suite jouée par Mochi (#751), dans le Worker (sinon différée sur le fil principal). */
+async function finir(pos: Position, incertains: number[]): Promise<number[]> {
+  const r = await demander(ask, { kind: 'finir', pos, incertains }, delaiTache(FIN.timeMs, pos.size));
+  return r?.dead ?? later(() => mortsEnFinissant(pos, incertains));
 }
 
 /** Délai de la recherche des pierres mortes : le comptage automatique tient en 0,2 à 0,7 s, plusieurs passes. */
