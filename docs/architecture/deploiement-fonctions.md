@@ -53,7 +53,8 @@ Ne mets **jamais** la clé `service_role` (ou `secret`) dans GitHub.
 - **Job « Déployer les fonctions »** :
   1. refait la copie `src/go` → `supabase/functions/game-action/go` et échoue si elle diffère du dépôt (on ne déploie que ce que la CI a testé) ;
   2. installe la CLI Supabase et lance `supabase functions deploy <nom> --remote=xjvsalkvpgcjrznznxoi --yes` pour chaque dossier de `supabase/functions` (sauf ceux qui commencent par `_`) ;
-  3. si la variable `SUPABASE_PUBLISHABLE_KEY` existe, appelle `game-action` avec `{ "action": "version" }` et vérifie que le contrat renvoyé est celui du dépôt.
+  3. vérifie que chaque fonction démarre et répond, sans clé et sans effet (une nouvelle fonction doit y être ajoutée : un test le rappelle) ;
+  4. si la variable `SUPABASE_PUBLISHABLE_KEY` existe, appelle `game-action` avec `{ "action": "version" }` et vérifie que le contrat renvoyé est celui du dépôt.
 - La vérification du jeton (`verify_jwt`) reste active, comme aujourd'hui en production.
 - Deux fusions rapprochées : les déploiements passent l'un après l'autre, aucun n'est annulé.
 
