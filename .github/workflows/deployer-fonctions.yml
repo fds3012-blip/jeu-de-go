@@ -79,6 +79,22 @@ jobs:
             echo "Déploiement de $nom $options"
             supabase functions deploy "$nom" --remote="$PROJET_SUPABASE" --yes $options
           done
+      # Chaque fonction démarre et répond elle-même (#752), sans clé et sans effet : rien n'est envoyé, la base n'est pas lue.
+      # game-action répond « ok » à la demande préalable du navigateur (OPTIONS) ; les deux autres refusent GET (405 « methode »).
+      - name: Vérifier que les fonctions répondent
+        run: |
+          verifier() {
+            for essai in 1 2 3 4 5 6; do
+              reponse="$(curl -sS --max-time 20 -w ' %{http_code}' -X "$2" "https://$PROJET_SUPABASE.supabase.co/functions/v1/$1" || true)"
+              [ "$reponse" = "$3" ] && { echo "$1 répond."; return 0; }
+              sleep 5
+            done
+            echo "::error::$1 ne répond pas comme prévu : $reponse"
+            return 1
+          }
+          verifier game-action OPTIONS 'ok 200'
+          verifier envoyer-rappels GET '{"ok":false,"error":"methode"} 405'
+          verifier alerte-signalements GET '{"ok":false,"error":"methode"} 405'
       # Vérification après déploiement : la fonction répond avec la version du contrat du dépôt.
       # Facultative : ne tourne que si la variable (non secrète) SUPABASE_PUBLISHABLE_KEY est définie.
       - name: Vérifier la version déployée

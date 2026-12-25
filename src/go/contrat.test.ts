@@ -1,5 +1,5 @@
 // Contrat de game-action (#344) et déploiement automatique des fonctions : garde-fous statiques.
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { GO_FILES } from '../../scripts/sync-functions.mjs';
@@ -58,6 +58,12 @@ describe('workflow de déploiement des fonctions (#344)', () => {
     // CLI 3.x : `--remote` remplace `--project-ref`, et sans `--yes` rien n'est déployé hors d'un terminal (#749).
     expect(wf).toContain('supabase functions deploy "$nom" --remote="$PROJET_SUPABASE" --yes $options');
     expect(wf).toMatch(/uses: supabase\/setup-cli@v1\s+with:\s+(#.*\s+)?version: \d+\.\d+\.\d+/);
+  });
+
+  it('vérifie après déploiement que chaque fonction répond', () => {
+    const noms = readdirSync(resolve(racine, 'supabase/functions')).filter(n => !n.startsWith('_') && !n.startsWith('.'));
+    expect(noms.length).toBeGreaterThan(0);
+    for (const n of noms) expect(wf).toContain(`verifier ${n} `);
   });
 
   it('la vérification après déploiement lit bien la constante du contrat', () => {
