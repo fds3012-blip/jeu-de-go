@@ -4,15 +4,17 @@ import { configDefaults, defineConfig } from 'vitest/config';
 import react from '@vitejs/plugin-react';
 import { precacheSw } from './outils/pwa';
 import { prechargerAnglais } from './outils/prechargerAnglais';
+import { casseExacte } from './outils/casseExacte';
 import { pagesApercu } from './outils/apercus';
 import { pagesReferencement } from './outils/referencement/pages';
 import { pluginsSentry, sourcemapVite } from './outils/sentrySourcemaps';
 import { entetesSecurite } from './outils/csp';
+import { adresseReseauNatif, DOSSIER_NATIF, preparerNatif } from './outils/natif';
 
 // Plugin Sentry (#474) : chargé seulement avec SENTRY_AUTH_TOKEN (Vercel) ; sinon, liste vide.
 const sentry = await pluginsSentry(process.env);
 
-export default defineConfig({
+export default defineConfig(({ mode }) => ({
   // precacheSw : liste des fichiers du service worker, injectée dans dist/sw.js (outils/pwa.ts).
   // prechargerAnglais : pour un joueur en anglais, ses textes (#325) partent en même temps que le JS d'entrée.
   // pagesApercu : une page d'aperçu (Open Graph) par lien court partagé, copie de dist/index.html (#285, #364).
@@ -20,8 +22,14 @@ export default defineConfig({
   // pluginsSentry (#474) : avec SENTRY_AUTH_TOKEN seulement (Vercel), envoie les source maps à Sentry puis les efface de dist/.
   // entetesSecurite (#531) : balise CSP (empreintes des scripts en ligne) dans chaque page de dist/, après les autres ;
   // `vite preview` sert les en-têtes de sécurité de vercel.json (outils/csp.ts).
-  plugins: [react(), precacheSw(), prechargerAnglais(), pagesApercu(), pagesReferencement(), ...sentry, entetesSecurite()],
+  // casseExacte (#767) : `./Direct` et `./direct` restent deux fichiers sur un Mac.
+  // preparerNatif (#767) : applications iOS et Android (`--mode natif`), sans les pages ni le service worker du site.
+  plugins: mode === 'natif'
+    ? [casseExacte(), react(), prechargerAnglais(), preparerNatif()]
+    : [casseExacte(), react(), precacheSw(), prechargerAnglais(), pagesApercu(), pagesReferencement(), ...sentry, entetesSecurite()],
+  ...(mode === 'natif' && { define: { 'import.meta.env.VITE_KATAGO_MODEL_URL': JSON.stringify(adresseReseauNatif()) } }),
   build: {
+    outDir: mode === 'natif' ? DOSSIER_NATIF : 'dist',
     // Source maps « cachées » (#474) : produites seulement pour Sentry (jeton présent), jamais référencées ni publiées.
     sourcemap: sourcemapVite(process.env),
     rollupOptions: {
@@ -69,4 +77,4 @@ export default defineConfig({
       thresholds: { lines: 90, functions: 90, statements: 90, branches: 85 },
     },
   },
-});
+}));

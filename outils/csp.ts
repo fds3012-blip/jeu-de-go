@@ -76,11 +76,14 @@ export const empreinte = (code: string) => `'sha256-${createHash('sha256').updat
 
 const META = /<meta http-equiv="Content-Security-Policy"[^>]*>\s*/gi;
 
-/** La page avec sa balise meta CSP (empreintes de ses scripts en ligne), juste après `<meta charset>`. */
-export function avecMetaCsp(html: string): string {
+/**
+ * La page avec sa balise meta CSP (empreintes de ses scripts en ligne), juste après `<meta charset>`.
+ * `base` : autres directives à y mettre, pour les applications iOS et Android (#767), qui n'ont pas d'en-têtes HTTP.
+ */
+export function avecMetaCsp(html: string, base: Record<string, string[]> = {}): string {
   const sans = html.replace(META, '');
   const empreintes = [...new Set(scriptsEnLigne(sans).map(empreinte))];
-  const balise = `<meta http-equiv="Content-Security-Policy" content="${politique({ 'script-src': [...SCRIPTS_PERMIS, ...empreintes] })}" />`;
+  const balise = `<meta http-equiv="Content-Security-Policy" content="${politique({ ...base, 'script-src': [...SCRIPTS_PERMIS, ...empreintes] })}" />`;
   const charset = /<meta charset="[^"]*"\s*\/?>/i.exec(sans);
   if (!charset) throw new Error('Page sans <meta charset> : la balise CSP doit précéder tout script');
   const fin = charset.index + charset[0].length;

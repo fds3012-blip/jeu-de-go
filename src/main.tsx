@@ -35,6 +35,9 @@ import { choisirLangue, langue } from './content/i18n';
 import { ecouterInstallation } from './app/installation';
 import { LimiteErreur } from './app/LimiteErreur';
 
+// Applications iOS et Android (#767) : vibrations, partage et retour du téléphone. Absent du site (branche retirée au build).
+if (import.meta.env.MODE === 'natif') void import('./natif').then(m => m.demarrerNatif());
+
 // Langue de l'interface (#167) : `<html lang>` suit la langue choisie au chargement.
 choisirLangue(langue());
 

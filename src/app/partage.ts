@@ -91,7 +91,8 @@ export const nomFichierImage = (adversaire: string | null | undefined, date: Dat
  * sinon l'origine courante (préversions, tests), pour que le lien ouvre la même app.
  */
 export function originePartage(loc: Pick<Location, 'hostname' | 'origin'> | undefined = typeof location === 'undefined' ? undefined : location): string {
-  if (!loc) return SITE;
+  // Applications iOS et Android (#767) : la page y vit sur `localhost`, un lien partagé mène au site.
+  if (!loc || import.meta.env.MODE === 'natif') return SITE;
   return /(^|\.)mochi-go\.app$/.test(loc.hostname) ? SITE : loc.origin.replace(/\/+$/, '');
 }
 

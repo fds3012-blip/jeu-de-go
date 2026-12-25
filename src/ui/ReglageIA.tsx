@@ -76,6 +76,8 @@ export function ReglageIA() {
                 : thl('ia.aTelecharger', { taille });
   const pct = progression ? Math.min(100, Math.round((mo(progression.recu) / Math.max(0.1, mo(progression.total))) * 100)) : null;
 
+  if (import.meta.env.MODE === 'natif') return null; // #767 : IA livrée dans l'app, rien à télécharger ni à libérer
+
   return (
     <>
       <h3 className="lignes-titre">{thl('ia.groupe')}</h3>
