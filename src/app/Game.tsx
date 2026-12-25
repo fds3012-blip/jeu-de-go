@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { lazy, Suspense, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Board } from '../ui/Board';
 import { Avatar, Bandeau, BarreActions, BarreAvantage, ChoixMochi, Coach, CompteurIndices, Icone, Interrupteur, ListeCoups } from '../ui/Partie';
 import { groupAt, handicapPoints, newPosition, play, type Position } from '../go/rules';
@@ -63,6 +63,9 @@ import { bonCoupAFeter, motBonCoup, phraseBonCoup, type BonCoup } from './bonCou
 import { FeteCoup } from '../ui/FeteCoup';
 import { hapticPrise, palierPrise } from '../ui/palierPrise';
 import { BulleCoach } from '../ui/BulleCoach';
+
+// #760 : la carte « Ton plus beau coup » arrive avec l'écran de fin ; hors ligne sans son module, la fin s'affiche sans elle.
+const BeauCoup = lazy(() => import('../ui/BeauCoup').then(m => ({ default: m.BeauCoup }), () => ({ default: () => null })));
 
 // Textes de l'écran passés par `tr` (#167) : français d'origine dans src/content/i18n/fr.ts.
 const REFUS = { occupe: null, ko: 'partie.refus.ko', suicide: 'partie.refus.suicide', 'hors-plateau': null } as const;
@@ -744,6 +747,7 @@ export function Game({ size, komi, confirmTouch, onExit, opponent: ai, intro, on
         serie={serieAllumee && <SerieDuJour jours={serieAllumee.jours} jalon={serieAllumee.jalon} celebrer={celebrer && !gagne} />}
         bilan={fin ? fin.bilan : bilanDeux}
         mochi={fin?.mochi}
+        beauCoup={ai && <Suspense fallback={null}><BeauCoup histoire={history} depuis={egalite ? 'egalite' : gagne ? 'victoire' : 'defaite'} /></Suspense>}
         ouvre={fin?.ouvre}
         action={fin?.action ?? <button type="button" className="cta" onClick={restart}>{tr('fin.rejouer')}</button>}
         onRevoir={n > 0 ? () => setRelecture(1) : undefined}
