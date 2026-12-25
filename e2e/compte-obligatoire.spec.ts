@@ -2,7 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { ouvrirTous } from './problemes';
 import { leconDuTheme } from './apprendre';
 import { brancher, CODE, fauxServeur } from './fauxSupabase';
-import { abandonner, plateau, toucherCta } from './plateau';
+import { choisirMode, abandonner, plateau, toucherCta } from './plateau';
 
 // #343 : compte obligatoire avec pseudo, essai limité sans compte (modèle chess.com), connexion par code à 6 chiffres.
 // Supabase est simulé (e2e/fauxSupabase.ts) : sans service de compte, l'essai n'est pas limité (src/app/essai.ts).
@@ -20,18 +20,17 @@ async function ciblesDe44(page: Page, zone: string) {
   expect(petites).toEqual([]);
 }
 
-test('essai → 3e partie finie → « Crée ton compte » → code → pseudo → la partie démarre', async ({ browser, baseURL }) => {
+test('3 parties finies, la 4e reste libre (#755) ; « En ligne » → « Crée ton compte » → code → pseudo → le jeu en ligne s’ouvre', async ({ browser, baseURL }) => {
   const serveur = fauxServeur();
   const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, locale: 'fr-FR', baseURL,
     storageState: { cookies: [], origins: [{ origin: baseURL!, localStorage: [{ name: 'go.consentement.v1', value: 'refuse' }, { name: 'go.connait-go.v1', value: '"sait"' }] }] } });
-  // 2 parties d'essai déjà finies sur ce téléphone.
+  // 2 parties déjà finies sur ce téléphone.
   const page = await brancher(ctx, serveur, { 'go.essai.v1': JSON.stringify({ terminees: 2 }) });
   const erreurs: string[] = [];
   page.on('pageerror', e => erreurs.push(e.message));
 
-  // Leçons 1 à 3 et Go du jour libres ; la leçon 4 demande un compte.
   await page.goto('/');
-  // 3e partie : libre. On abandonne tout de suite : elle compte.
+  // 3e partie. On abandonne tout de suite : elle compte.
   await toucherCta(page);
   await expect(plateau(page)).toBeVisible();
   await abandonner(page);
@@ -39,13 +38,19 @@ test('essai → 3e partie finie → « Crée ton compte » → code → pseudo �
   // `suivi` (recette du 02/10 au soir) : le compteur fait foi, le bilan n'est plus relu.
   expect(await page.evaluate(() => localStorage.getItem('go.essai.v1'))).toBe('{"terminees":3,"suivi":true}');
 
-  // 4e partie : l'essai est fini.
+  // 4e partie, toujours sans compte : elle démarre, sans rien demander (#755).
   await toucherCta(page);
+  await expect(plateau(page)).toBeVisible();
+  await expect(page.getByTestId('creer-compte')).toHaveCount(0);
+
+  // Jouer en ligne : là, il faut un compte.
+  await page.goto('/');
+  await choisirMode(page, 'en_ligne');
   const ecran = page.getByTestId('creer-compte');
   await expect(ecran).toBeVisible();
-  await expect(ecran).toHaveAttribute('data-raison', 'parties');
+  await expect(ecran).toHaveAttribute('data-raison', 'en_ligne');
   await expect(page.getByRole('heading', { name: 'Crée ton compte' })).toBeVisible();
-  await expect(page.getByText(/Tu as joué tes 3 parties d’essai/)).toBeVisible();
+  await expect(page.getByText(/Pour jouer en ligne, il te faut un compte/)).toBeVisible();
   for (const garde of ['ta progression', 'ta série de jours', 'tes badges', 'tes parties']) await expect(ecran.getByText(garde)).toBeVisible();
   // Une seule action principale, pas de barre de navigation.
   await expect(page.locator('.btn.primary:visible, .cta:visible')).toHaveCount(1);
@@ -102,8 +107,8 @@ test('essai → 3e partie finie → « Crée ton compte » → code → pseudo �
   if (CAPTURES) await page.screenshot({ path: `${CAPTURES}/pseudo-390-clair.png` });
   await page.getByRole('button', { name: 'C’est mon pseudo' }).click();
 
-  // Compte complet : la partie demandée démarre.
-  await expect(plateau(page)).toBeVisible();
+  // Compte complet : le jeu en ligne demandé s'ouvre.
+  await expect(page.getByTestId('direct-choix')).toBeVisible();
   expect(serveur.appels.some(a => a.startsWith('PATCH /rest/v1/profiles'))).toBe(true);
   expect(serveur.appels).not.toContain('POST /auth/v1/signup');
   expect(erreurs).toEqual([]);
@@ -149,9 +154,9 @@ test('code à 6 chiffres : champ, renvoi et retour à l’adresse (320 px, clair
   const serveur = fauxServeur();
   const ctx = await browser.newContext({ viewport: { width: 320, height: 640 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, locale: 'fr-FR', baseURL,
     colorScheme: 'light', storageState: { cookies: [], origins: [{ origin: baseURL!, localStorage: [{ name: 'go.consentement.v1', value: 'refuse' }, { name: 'go.connait-go.v1', value: '"sait"' }] }] } });
-  const page = await brancher(ctx, serveur, { 'go.essai.v1': JSON.stringify({ terminees: 3 }) });
+  const page = await brancher(ctx, serveur);
   await page.goto('/');
-  await toucherCta(page);
+  await choisirMode(page, 'en_ligne');
   await page.getByLabel('Ton adresse e-mail').fill('pas-une-adresse');
   await page.getByRole('button', { name: 'Recevoir mon code' }).click({ force: true });
   await expect(page.getByText('Entre une adresse e-mail valide.')).toBeVisible();
@@ -172,11 +177,11 @@ test('#642 : code rempli pendant un renvoi lent : vérifié dès la fin du renvo
   const serveur = fauxServeur();
   const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, locale: 'fr-FR', baseURL,
     storageState: { cookies: [], origins: [{ origin: baseURL!, localStorage: [{ name: 'go.consentement.v1', value: 'refuse' }, { name: 'go.connait-go.v1', value: '"sait"' }] }] } });
-  const page = await brancher(ctx, serveur, { 'go.essai.v1': JSON.stringify({ terminees: 3 }) });
+  const page = await brancher(ctx, serveur);
   // Horloge simulée avant l'ouverture : le compte à rebours du renvoi (60 s) se saute vraiment.
   await page.clock.install();
   await page.goto('/');
-  await toucherCta(page);
+  await choisirMode(page, 'en_ligne');
   await page.getByLabel('Ton adresse e-mail').fill('lent@exemple.test');
   await page.getByRole('checkbox').check();
   await page.getByRole('button', { name: 'Recevoir mon code' }).click();

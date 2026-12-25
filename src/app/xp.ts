@@ -139,11 +139,12 @@ export function appliquer(xp: number, source: SourceXp, premiere = false): Gain 
 /**
  * Source d'XP d'une partie terminée (#233, P4 et P5), ou `null` si elle ne rapporte rien.
  * - 10 coups ou moins : rien (un abandon immédiat ne rapporte pas).
+ * - Une partie que le joueur abandonne : rien (#756). Sinon, abandonner au 10e coup rapportait autant que finir.
  * - Une partie reprise avec « Rejouer d'ici » (revue) ne rapporte rien : la partie d'origine a déjà payé son XP.
  * - Une victoire contre l'ordi rapporte « victoire », tout le reste « partie ».
  */
-export function sourceXpPartie(p: { coups: number; contreOrdi: boolean; gagne: boolean; reprise: boolean }): SourceXp | null {
-  if (p.reprise || p.coups < 10) return null;
+export function sourceXpPartie(p: { coups: number; contreOrdi: boolean; gagne: boolean; reprise: boolean; abandon?: boolean }): SourceXp | null {
+  if (p.reprise || p.abandon || p.coups < 10) return null;
   return p.contreOrdi && p.gagne ? 'victoire' : 'partie';
 }
 

@@ -60,7 +60,7 @@ describe('verifierPreuve : un appel par création de compte', () => {
   it('Google, Apple, Facebook : la note d’aller-retour garde la case, le retour l’envoie une fois', async () => {
     for (const action of ['connexion', 'liaison'] as const) {
       const onglet = memoire();
-      definirRetour({ raison: 'parties', reprise: null, defi: null, profil: false });
+      definirRetour({ raison: 'en_ligne', reprise: null, defi: null, profil: false });
       garderRetour(onglet, 1000, { fournisseur: 'apple', action, conditions: accordDonne(true, 'creer') });
       const retour = prendreRetour(onglet, 2000);
       expect(retour?.conditions).toBe(true);

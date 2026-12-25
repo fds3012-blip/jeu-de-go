@@ -1,5 +1,5 @@
 import { expect, test, type Browser, type Page } from '@playwright/test';
-import { toucherCta } from './plateau';
+import { choisirMode } from './plateau';
 import { brancher, creerCompte, fauxServeur, type FauxServeur } from './fauxSupabase';
 import { VERSION_CONDITIONS } from '../src/data/conditions';
 
@@ -23,13 +23,13 @@ async function telephone(browser: Browser, baseURL: string | undefined, serveur:
 
 test('création du compte par code : l’accord est gardé par le serveur, une seule fois', async ({ browser, baseURL }) => {
   const serveur = fauxServeur();
-  // Essai fini : la prochaine partie ouvre « Crée ton compte ».
-  const page = await telephone(browser, baseURL, serveur, { 'go.essai.v1': JSON.stringify({ terminees: 3, suivi: true }) });
+  // Jouer en ligne ouvre « Crée ton compte ».
+  const page = await telephone(browser, baseURL, serveur, {});
   await page.goto('/');
-  await toucherCta(page);
+  await choisirMode(page, 'en_ligne');
   await expect(page.getByTestId('creer-compte')).toBeVisible();
   await creerCompte(page, 'nouvelle@exemple.test', 'Nina');
-  // Pseudo enregistré : la 4e partie demandée démarre (l'écran du pseudo s'en va).
+  // Pseudo enregistré : le jeu en ligne demandé s'ouvre (l'écran du pseudo s'en va).
   await expect(page.getByTestId('pseudo-obligatoire')).toHaveCount(0);
   await expect.poll(() => accords(serveur)).toBe(1);
   const profil = serveur.profiles.find(p => p.username === 'Nina')!;
@@ -97,9 +97,9 @@ test('compte existant sans preuve : la case s’affiche une fois, le jeu en lign
 test('création du compte avec Google : la case gardée dans la note d’aller-retour, l’accord envoyé au retour', async ({ browser, baseURL }) => {
   const serveur = fauxServeur();
   serveur.compteGoogle({ email: 'gina.google@exemple.test', nom: 'Gina' });
-  const page = await telephone(browser, baseURL, serveur, { 'e2e.google': '1', 'go.essai.v1': JSON.stringify({ terminees: 3, suivi: true }) });
+  const page = await telephone(browser, baseURL, serveur, { 'e2e.google': '1' });
   await page.goto('/');
-  await toucherCta(page);
+  await choisirMode(page, 'en_ligne');
   const ecran = page.getByTestId('creer-compte');
   await ecran.getByRole('checkbox').check();
   await ecran.getByRole('button', { name: 'Continuer avec Google' }).click();

@@ -22,13 +22,13 @@ describe('note d’aller-retour', () => {
   });
 
   it('ignorée si trop vieille, venue du futur ou abîmée', () => {
-    const note = (o: object) => JSON.stringify({ raison: 'parties', reprise: null, defi: null, profil: false, ...o });
+    const note = (o: object) => JSON.stringify({ raison: 'en_ligne', reprise: null, defi: null, profil: false, ...o });
     expect(lireRetour(note({ quand: 0 }), RETOUR_MAX_MS + 1)).toBeNull();
     expect(lireRetour(note({ quand: 10 * 60_000 }), 0)).toBeNull();
     expect(lireRetour('{pas du json', 0)).toBeNull();
     expect(lireRetour(null, 0)).toBeNull();
     expect(lireRetour(note({ quand: 5, reprise: { autre: 1 }, defi: { jeton: 3 }, fournisseur: 'myspace', action: 'pirater' }), 10))
-      .toEqual({ raison: 'parties', reprise: null, defi: null, profil: false, fournisseur: 'google', action: 'connexion' });
+      .toEqual({ raison: 'en_ligne', reprise: null, defi: null, profil: false, fournisseur: 'google', action: 'connexion' });
   });
 
   it('sans stockage : rien ne casse', () => {
