@@ -153,7 +153,7 @@ export const en = {
   'adv.caillou.phrase': 'He captures anything left lying around.',
   'adv.caillou.description': 'Keep your stones safe. He gets stronger with each of your first 4 wins.',
   'adv.bambou.phrase': 'He bends, but never breaks.',
-  'adv.bambou.description': 'Plays solid and keeps his stones connected. Look for his weak points.',
+  'adv.bambou.description': 'Keeps his stones connected. He gets stronger with each of your first 4 wins.',
   'adv.renard.phrase': 'He cuts the moment you stretch too thin.',
   'adv.renard.description': 'Loves to cut and attack. Keep your groups well connected.',
   'adv.riviere.phrase': 'She slips in along the edges.',

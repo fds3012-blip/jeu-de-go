@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { newPosition, play, type Color, type Position } from '../go/rules';
-import { AVANCE_CASANIERE, AVANCE_DOUCE, coupPaisible, coupsIndulgents, humeur, palier, pommeIndulgente, RETENUES_CAILLOU, VICTOIRES_POMME_INDULGENTE } from './indulgence';
+import { AVANCE_CASANIERE, AVANCE_DOUCE, coupPaisible, coupsIndulgents, humeur, palier, pommeIndulgente, RETENUES_BAMBOU, RETENUES_CAILLOU, VICTOIRES_POMME_INDULGENTE } from './indulgence';
 import { candidates, chooseMove } from './simple';
 
 const N = 9, at = (x: number, y: number) => y * N + x;
@@ -88,8 +88,14 @@ describe('paliers de Caillou (#758)', () => {
     expect([...RETENUES_CAILLOU].sort((a, b) => a - b)).toEqual(RETENUES_CAILLOU);
     expect([4, 50].map(v => palier('caillou', v))).toEqual([{}, {}]);
   });
+  it('Bambou : même règle, jamais plus doux que Caillou', () => {
+    expect([undefined, 0, 1, 2, 3].map(v => palier('bambou', v).retenue)).toEqual([RETENUES_BAMBOU[0], ...RETENUES_BAMBOU]);
+    RETENUES_BAMBOU.forEach((r, i) => expect(r).toBeGreaterThanOrEqual(RETENUES_CAILLOU[i]));
+    expect([...RETENUES_BAMBOU].sort((a, b) => a - b)).toEqual(RETENUES_BAMBOU);
+    expect(palier('bambou', 4)).toEqual({});
+  });
   it('les autres adversaires ne changent pas', () => {
-    expect([palier('pomme', 0), palier('pomme', 3), palier('bambou', 0)]).toEqual([{ indulgent: true }, {}, {}]);
+    expect([palier('pomme', 0), palier('pomme', 3), palier('renard', 0)]).toEqual([{ indulgent: true }, {}, {}]);
   });
   it('nettement devant, il laisse la prise au 1er palier', () => {
     for (const g of graines) expect(joueCaillou(MENE, palier('caillou', 0), g)).not.toBe(PRISE);
