@@ -14,9 +14,9 @@ const BLANC = ['C9', 'C8', 'C7', 'B7', 'A7', 'H9', 'H8', 'H7', 'H6', 'H5', 'H4',
 const MORTES = ['C9', 'C8', 'C7', 'B7', 'A7'];
 const PHRASE = "J’ai compté pour toi : les pierres grisées ne peuvent plus vivre, elles deviennent des prisonniers.";
 
-async function preparer(page: Page, stockage: Record<string, string>) {
+async function preparer(page: Page, stockage: Record<string, string>, blanc = BLANC) {
   // Après ses 14 coups, Pomme passe.
-  const coups = [...BLANC.map(l => fromLabel(l, 9)), -1, -1, -1];
+  const coups = [...blanc.map(l => fromLabel(l, 9)), -1, -1, -1];
   await page.addInitScript(({ coups, stockage }) => {
     (window as unknown as { __coupsOrdi: number[] }).__coupsOrdi = [...coups];
     for (const [k, v] of Object.entries(stockage)) localStorage.setItem(k, v);
@@ -25,9 +25,9 @@ async function preparer(page: Page, stockage: Record<string, string>) {
 }
 
 /** Joue les coups de Noir (Pomme répond à chacun), puis passe : Pomme a déjà passé, la partie se compte. */
-async function jouerJusquAuComptage(page: Page) {
+async function jouerJusquAuComptage(page: Page, noir = NOIR) {
   await expect(plateau(page)).toBeVisible();
-  for (const l of NOIR) {
+  for (const l of noir) {
     await expect(boutonPasser(page)).toBeEnabled({ timeout: 15_000 });
     const avant = await coupsJoues(page).count();
     await jouer(page, l);
@@ -82,4 +82,31 @@ test('quatrième partie : comportement d\'avant, le groupe douteux est laissé a
   await expect(page.getByRole('button', { name: 'Valider le score' })).toBeVisible({ timeout: 15_000 });
   await expect(page.locator('.comptage-auto')).toHaveCount(0);
   await expect(page.getByText(/Je ne suis pas sûr pour certains groupes/)).toBeVisible();
+});
+
+// #751 : l'œil de trois points vide vit ou meurt selon qui joue. Ni les simulations ni la preuve ne tranchent : Mochi
+// finit la partie dans sa tête, Noir en premier, et le dit. Le débutant n'a aucun groupe à toucher.
+test('première partie, groupe pas réglé : Mochi finit la partie et compte à la place du joueur', async ({ page }) => {
+  test.setTimeout(120_000);
+  const noir = ['E9', 'E8', 'E7', 'D7', 'C7', 'B7', 'A7', 'G9', 'G8', 'G7', 'G6', 'G5', 'G4', 'G3', 'G2', 'G1'];
+  const blanc = ['D9', 'D8', 'C8', 'B8', 'A8', 'H9', 'H8', 'H7', 'H6', 'H5', 'H4', 'H3', 'H2', 'H1'];
+  await preparer(page, {}, blanc);
+  await toucherCta(page);
+  await jouerJusquAuComptage(page, noir);
+  const aside = page.locator('.comptage-auto');
+  await expect(aside).toContainText('J’ai fini la partie dans ma tête', { timeout: 15_000 });
+  for (const l of blanc.slice(0, 5)) await expect(page.locator(`.recit [data-point="${l}"]`).first()).toHaveAttribute('data-morte', '');
+  await expect(page.getByRole('button', { name: 'Valider le score' })).toHaveCount(0);
+  await expect(aside.getByRole('button', { name: 'Corriger les pierres mortes' })).toBeVisible();
+  // Le résultat, la phrase et la correction tiennent dans l'écran, sans défiler.
+  await expect(page.getByText('Tu gagnes de')).toBeInViewport({ timeout: 10_000 });
+  await expect(page.getByRole('button', { name: 'Corriger les pierres mortes' })).toBeInViewport({ ratio: 1 });
+  expect(await page.evaluate(() => document.documentElement.scrollHeight - innerHeight)).toBeLessThanOrEqual(0);
+  await expect(page.locator('.recit-resultat')).toHaveClass(/vu/, { timeout: 10_000 });
+  // Aucun dégradé par-dessus le bouton principal, ni ici ni sur l'écran de fin.
+  const voile = () => page.evaluate(() => getComputedStyle(document.body, '::after').content);
+  expect(await voile()).toBe('none');
+  await page.getByRole('button', { name: 'Voir le résultat' }).click();
+  await expect(page.locator('.fin-titre')).toBeVisible();
+  expect(await voile()).toBe('none');
 });

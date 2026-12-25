@@ -2,6 +2,17 @@
 .recit-auto { display: flex; flex-direction: column;
   min-height: calc(100dvh - var(--space-1) - var(--space-4) - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)); }
 .recit-auto > .fin { min-height: 0; flex: 1; }
+/* #751 : la phrase de Mochi et la correction tiennent dans l'écran avec le résultat. La marge basse de la barre d'actions
+   (absente ici) disparaît, et le goban cède de la hauteur, comme sur les petits écrans (fin.css). */
+.app.app-partie:has(> .calque > .recit-auto) { padding-bottom: calc(var(--space-4) + env(safe-area-inset-bottom, 0px)); }
+@media (orientation: portrait) {
+  .recit-auto .fin-fond { width: clamp(200px, calc(100dvh - 536px), 100%); margin-inline: auto; }
+  .recit-auto .recit-feuille { margin-top: var(--space-2); }
+  .recit-auto .recit-bloc { padding-block: var(--space-2); }
+  .recit-auto .recit-etapes { gap: 6px; margin-top: var(--space-2); }
+  .recit-auto .recit-continuer { margin-top: var(--space-2); }
+  .comptage-auto { margin-top: calc(var(--space-2) + var(--relief)); }
+}
 .comptage-auto { display: flex; flex-direction: column; align-items: center; text-align: center; gap: var(--space-1); padding-bottom: var(--space-2); }
 .comptage-auto p { margin: 0; color: var(--muted); max-width: 34ch; }
 .comptage-auto .lien-discret { color: var(--muted); text-decoration-color: var(--line); }

@@ -163,7 +163,9 @@ td:first-child, th:first-child { text-align: left; }
   @keyframes calque-entree { from { opacity: .35; } }
 }
 /* #722 : bord de défilement. Sous le bouton fixe, le contenu qui défile s'efface vers le fond au lieu d'être coupé net. Il ne capte aucun toucher. */
-body:has(.calque:not([hidden]) :is(.cta, .dock):not(.accueil *))::after { content: ""; position: fixed; z-index: 9; bottom: 0; left: var(--nav-gauche); right: 0; pointer-events: none;
+/* #751 : seulement pour un bouton vraiment fixe. Dans ces blocs, le bouton est dans le flux : le dégradé passait par-dessus et le délavait
+   (« Voir le résultat », fin de partie, leçons). Un nouveau `.cta { position: static }` s'ajoute ici. */
+body:has(.calque:not([hidden]) :is(.dock:not(.accueil *), .cta:not(:is(.accueil, .fin, .apprendre, .verdict, .du-jour, .continuer-carte, .solution-pas, .lecteur-lecon, .fin-lecon, .placement-fin, .adversaire-ouvert) *)))::after { content: ""; position: fixed; z-index: 9; bottom: 0; left: var(--nav-gauche); right: 0; pointer-events: none;
   height: calc(var(--nav-bas) + var(--cible-cta) + var(--relief) + 42px + env(safe-area-inset-bottom, 0px)); background: linear-gradient(transparent, var(--bg) 70%); }
 body:has(.calque:not([hidden]) .dock:not(.accueil *))::after { height: calc(var(--nav-bas) + 124px + var(--relief) + 42px + env(safe-area-inset-bottom, 0px)); }
 .calque[hidden] { display: none; }

@@ -91,7 +91,9 @@ for (const largeur of [390, 320]) test(`écrans clés en anglais à ${largeur} p
   // Fin de partie : passes jusqu'au comptage, puis le bilan.
   const fin = page.locator('.recit, .barre-comptage .btn.primary:enabled');
   for (let i = 0; i < 8 && !(await fin.first().isVisible()); i++) {
-    await expect(passer).toBeEnabled({ timeout: 15_000 });
+    // Après la dernière passe, Mochi peut finir la partie (#751) : ni « Pass » ni le compte ne sont là pendant ce temps.
+    await expect(passer.and(page.locator(':enabled')).or(fin).first()).toBeVisible({ timeout: 15_000 });
+    if (await fin.first().isVisible()) break;
     await passer.click();
     const choix = page.getByRole('group', { name: 'Pass now?' });
     if (await choix.waitFor({ state: 'visible', timeout: 600 }).then(() => true, () => false)) await choix.getByRole('button', { name: 'Pass', exact: true }).click();
