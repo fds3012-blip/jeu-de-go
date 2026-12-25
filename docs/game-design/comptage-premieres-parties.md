@@ -19,7 +19,7 @@ Le plateau du joueur ne change pas, Mochi dit ce qu'il a fait, et « Corriger le
 | Distrait | 7 / 60 |
 | Attentif | 4 / 60 |
 
-Après : 0 / 180. Sur ces 33 parties, le score est le même que celui de trois suites jouées avec trois fois plus de simulations 32 fois,
+Après : 0, par construction (sauf panne du moteur, où le doute revient au joueur). Sur ces 33 parties, le score est le même que celui de trois suites jouées avec trois fois plus de simulations 32 fois,
 et le vainqueur 33 fois. Durée du calcul : 134 ms en médiane ; quatre parties dépassaient 1,2 s, le plafond est à 1,5 s.
 
 ## Limites
