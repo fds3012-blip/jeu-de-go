@@ -24,12 +24,12 @@ import { EVENTS, track } from '../data/analytics';
 import { langue } from '../content/i18n';
 import { tp, type ClePartage } from '../content/i18n/partage';
 import { adversairePublic, lienPartie, nomFichierImage, nomFichierSgf, originePartage, partageable, sgfAvecCamps, sgfPublic } from './partage';
+import { partagerFichier, type Moyen } from './partagerFichier';
 import { fr } from '../ui/typo';
 import '../ui/partage.css';
 
 export type ModePartage = 'ordi' | 'deux' | 'import' | 'defi' | 'direct' | 'etude';
 type Objet = 'lien' | 'image' | 'sgf' | 'defi';
-type Moyen = 'web_share' | 'copie' | 'manuel' | 'telechargement';
 
 interface Props {
   sgf: string;
@@ -70,24 +70,6 @@ async function partagerLien(url: string, titre: string, texte: string): Promise<
   } catch {
     return 'manuel';
   }
-}
-
-/** Partage natif d'un fichier quand l'appareil le sait ; sinon téléchargement. */
-async function partagerFichier(fichier: File, titre: string): Promise<Moyen | 'annule'> {
-  if (typeof navigator.share === 'function' && navigator.canShare?.({ files: [fichier] })) {
-    try {
-      await navigator.share({ files: [fichier], title: titre });
-      return 'web_share';
-    } catch (e) {
-      if (e instanceof DOMException && e.name === 'AbortError') return 'annule';
-    }
-  }
-  const url = URL.createObjectURL(fichier);
-  const a = document.createElement('a');
-  a.href = url; a.download = fichier.name; a.rel = 'noopener';
-  document.body.appendChild(a); a.click(); a.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 10_000);
-  return 'telechargement';
 }
 
 export function PartagePartie({ sgf, joueur, adversaire, coup, mode, onFermer }: Props) {

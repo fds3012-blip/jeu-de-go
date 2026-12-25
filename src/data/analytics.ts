@@ -175,6 +175,8 @@ export const EVENTS = {
   // Bon coup fêté en partie (#737) : `type` (double-atari, prise-sauve, sauvetage), `coup`, `taille`, `adversaire`.
   // Jamais la position.
   bonCoup: 'bon_coup',
+  // « Ton plus beau coup » ouvert en grand (#760) : `genre`, `n`, `depuis` (victoire, defaite, egalite). Jamais la position.
+  beauCoupRevu: 'beau_coup_revu',
   // Notifications dans l'app (#367) : un élément « À faire » touché. `type` : defi, serie, goDuJour, lecon, ami ;
   // `source` : accueil (tuile d'« Aujourd'hui »), onglet (onglet à pastille) ; `attente_h` (défi) :
   // heures depuis le coup de l'adversaire, pour le délai médian de réponse.

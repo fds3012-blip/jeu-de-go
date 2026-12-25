@@ -1,0 +1,11 @@
+/* « Ton plus beau coup » (#760) : la carte de fin de partie et la feuille qui le rejoue en grand (partage.css pour la feuille). */
+.beau-carte { display: flex; align-items: center; gap: var(--space-3); width: 100%; margin-top: var(--space-3); padding: 8px 14px 8px 8px;
+  border: 0; border-radius: var(--radius); background: var(--surface); color: var(--text); text-align: left; min-height: var(--cible-min); }
+.beau-carte:active { background: var(--surface-2); }
+.beau-mini { flex: none; width: 72px; pointer-events: none; border-radius: var(--radius-s); overflow: hidden; }
+.beau-mini .board-wrap { margin: 0; box-shadow: none; }
+.beau-carte b { display: block; font-family: var(--font-titre); font-weight: var(--fw-titre); }
+.beau-carte small { display: block; font-size: var(--fs-s); color: var(--muted); }
+.beau-quoi { margin: 0; color: var(--recompense-texte); font-weight: var(--fw-bold); }
+.beau-grand { width: min(100%, 52dvh); margin: 0 auto; pointer-events: none; }
+.beau-carte + .partage { text-align: left; }
