@@ -6,10 +6,9 @@ import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page, type Request } from '@playwright/test';
 import { mesurer } from './mesures';
 import { attendrePierre, jouer, plateau, toucher } from './plateau';
-import { faireMoment, surMoment } from './decouverte';
+import { aToi, finirPartie } from './decouverte';
 import { gagnerLaMiniPartie } from './mini';
 import { ouvrirReglesCompletes } from './regles';
-import { SCENARIO } from '../src/content/decouverte';
 
 // #523 : au tout premier lancement, « Tu connais le go ? » avec Mochi et trois réponses de même poids, plus « Plus tard ».
 // « Jamais joué » → trois gestes puis le parcours de capture (e2e/parcours-capture.spec.ts) ; « Revoir les règles » → les
@@ -282,18 +281,18 @@ test.describe('les trois réponses', () => {
     await capture(page, 'intro-mini-clair');
     await gagnerLaMiniPartie(page);
 
-    // Fin : une seule action, la partie de découverte (#524), au premier moment de son scénario.
+    // Fin : une seule action, la partie de découverte (#524), une vraie partie libre (#745).
     await expect(page.getByTestId('fin-intro')).toBeVisible();
     await expect(page.getByRole('heading', { name: 'Victoire !' })).toBeFocused();
     await expect(page.locator('.cta')).toHaveCount(1);
     await capture(page, 'intro-fin-clair');
     // #677 (A9) : le bouton dit ce qu'il ouvre ; « Jouer avec Mochi » reste le nom de l'entrée d'Apprendre.
     await page.getByRole('button', { name: 'Partie de découverte avec Mochi', exact: true }).click();
-    await surMoment(page, SCENARIO[0].id);
+    await aToi(page);
     expect(await page.title()).toContain('Partie de découverte');
     await capture(page, 'decouverte-apres-intro-clair');
     // Jouée jusqu'au bout : sa fin ramène là d'où l'on venait : Apprendre.
-    for (let i = 0; i < SCENARIO.length; i++) await faireMoment(page, i);
+    await finirPartie(page);
     await page.getByTestId('fin-decouverte').locator('.cta').click();
     await expect(page.locator('.apprendre')).toBeVisible();
     expect(erreurs).toEqual([]);
@@ -341,7 +340,7 @@ test.describe('les trois réponses', () => {
     }
     await gagnerLaMiniPartie(page); // #715
     await page.getByRole('button', { name: 'Partie de découverte avec Mochi' }).click();
-    await surMoment(page, SCENARIO[0].id);
+    await aToi(page);
     // Quitter ramène à l'accueil (là d'où l'on venait), sans reposer la question.
     await page.getByRole('button', { name: 'Quitter la partie de découverte' }).click();
     await expect(page.locator('.accueil')).toBeVisible();

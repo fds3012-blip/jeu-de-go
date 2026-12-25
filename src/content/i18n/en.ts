@@ -1208,7 +1208,7 @@ export const en = {
   'apprendre.avecMochi': 'Play with Mochi',
   'apprendre.duree': 'About {n} min',
   'apprendre.decouverte': 'Discovery game',
-  'apprendre.decouverte.texte': 'A real game, explained idea by idea.',
+  'apprendre.decouverte.texte': 'A real game: play anywhere, Mochi explains each rule as it comes up.',
   'apprendre.decouverte.nouvelle': 'Play',
   'apprendre.decouverte.encours': 'Resume',
   'apprendre.decouverte.finie': 'Play again',

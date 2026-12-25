@@ -2,10 +2,9 @@ import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Browser, type Page } from '@playwright/test';
-import { surMoment } from './decouverte';
+import { aToi } from './decouverte';
 import { coupDeLAide, gagnerLaMiniPartie } from './mini';
 import { attendrePierre, jouer, pierres, plateau, toucher } from './plateau';
-import { SCENARIO } from '../src/content/decouverte';
 import { MINI_CAPTURES, coupsLegaux, departMini, pommeJoue } from '../src/content/miniPartie';
 import { toLabel } from '../src/go/coords';
 import { play, type Position } from '../src/go/rules';
@@ -132,7 +131,7 @@ for (const [w, h, theme, langue] of [[390, 844, 'light', 'fr'], [320, 568, 'dark
     expect(await xp()).toBe(xp1);
     await expect(page.locator('.xp-en-ligne')).toHaveCount(0); // pas de gain affiché quand il n'y en a pas
     await fin.locator('.cta').click();
-    await surMoment(page, SCENARIO[0].id);
+    await aToi(page);
     expect(erreurs).toEqual([]);
     await ctx.close();
   });

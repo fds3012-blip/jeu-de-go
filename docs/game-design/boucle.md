@@ -55,6 +55,8 @@ Règles communes : pas de fausse urgence, pas de perte punitive (la série est p
 
 **Suite (#738)** : « Jamais joué » passe de dix écrans à trois gestes (poser, libertés, capturer), puis un parcours de capture : 5 × 5, 7 × 7, et la partie de découverte en 9 × 9. Détails et preuves : `docs/pedagogie/intro-regles-v2-2026-10.md`, section 6.
 
+**Suite (#745)** : la partie de découverte n'impose plus aucun coup. C'est une partie libre, avec deux buts sur le même plateau (capturer 3 pierres, puis entourer plus de terrain) et un Mochi qui s'adapte. Détails et mesures : `docs/pedagogie/intro-regles-v2-2026-10.md`, section 7.
+
 **Indicateur** : `intro_regles_finie` ÷ `intro_regles_etape` (index 1), par écran (`index`), puis `mini_partie_finie` (gagnée) et rétention J1. Pas de fausse urgence, pas de perte : un mauvais geste explique et se rejoue.
 
 ## Décision #737 : prises graduées et bons coups fêtés

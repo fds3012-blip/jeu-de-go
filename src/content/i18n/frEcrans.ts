@@ -1016,7 +1016,7 @@ export const frEcrans = {
   'apprendre.avecMochi': 'Jouer avec Mochi',
   'apprendre.duree': 'Environ {n} min',
   'apprendre.decouverte': 'Partie de découverte',
-  'apprendre.decouverte.texte': 'Une vraie partie, commentée notion par notion.',
+  'apprendre.decouverte.texte': 'Une vraie partie : joue où tu veux, Mochi explique chaque règle quand elle arrive.',
   'apprendre.decouverte.nouvelle': 'Jouer',
   'apprendre.decouverte.encours': 'Reprendre',
   'apprendre.decouverte.finie': 'Rejouer',
