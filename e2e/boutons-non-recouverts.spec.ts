@@ -2,7 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { ouvrirTous } from './problemes';
 import { jouer, ouvrirLancementOrdi, passerJusquAuScore, plateau, toucherCta } from './plateau';
 import { demarrerParcours, ouvrirRevue, preparerRevue } from './revueFactice';
-import { avancerJusqua, ouvrirDepuisApprendre, surMoment } from './decouverte';
+import { COUPS_JOUEUR, garder, jouerCoups, ouvrirDepuisApprendre } from './decouverte';
 
 // Issue #503 : sur les écrans à barre fixe en bas (revue : bilan et parcours, « Rejouer mes erreurs », problèmes,
 // leçons), aucun bouton visible n'est recouvert par un élément fixe. Pour chaque bouton : on l'amène au milieu de
@@ -121,24 +121,22 @@ for (const [l, h] of ECRANS) {
       await aucunBoutonRecouvert(page, `fin de leçon ${taille}`);
     });
 
-    // #524 : partie de découverte, aux moments où une action s'ajoute au plateau (bravo, passer, comptage, fin).
-    test(`partie de découverte : consigne, bravo, passer, comptage, fin (${taille})`, async ({ page }) => {
+    // #745 : partie de découverte, quand une action s'ajoute au plateau (coup de pouce, finir, compter, fin).
+    test(`partie de découverte : pouce, finir, compter, fin (${taille})`, async ({ page }) => {
       test.setTimeout(120_000);
+      await page.emulateMedia({ reducedMotion: 'reduce' });
+      await garder(page, 16);
       await page.goto('/');
       await ouvrirDepuisApprendre(page);
-      await aucunBoutonRecouvert(page, `découverte, consigne ${taille}`);
-      await avancerJusqua(page, 'mort');
-      await expect(page.locator('.decouverte .cta')).toBeVisible();
-      await aucunBoutonRecouvert(page, `découverte, groupe mort ${taille}`);
-      await jouer(page, 'D3');
-      await expect(page.locator('.decouverte .verdict-revoir')).toBeVisible();
-      await aucunBoutonRecouvert(page, `découverte, coup inutile ${taille}`);
-      await page.locator('.decouverte .cta').click();
-      await surMoment(page, 'passer');
-      await aucunBoutonRecouvert(page, `découverte, passer ${taille}`);
-      await avancerJusqua(page, 'compte5');
-      await aucunBoutonRecouvert(page, `découverte, komi ${taille}`);
-      await avancerJusqua(page, 'compte6');
+      await aucunBoutonRecouvert(page, `découverte, coup de pouce ${taille}`);
+      await jouerCoups(page, 17, 18);
+      await expect(page.locator('.decouverte [data-action="finir"]')).toBeVisible();
+      await aucunBoutonRecouvert(page, `découverte, finir ${taille}`);
+      await jouerCoups(page, 19, COUPS_JOUEUR);
+      await aucunBoutonRecouvert(page, `découverte, compter ${taille}`);
+      await page.locator('.decouverte [data-action="compter"]').click();
+      await expect(page.locator('.decouverte [data-action="continuer"]')).toBeVisible({ timeout: 30_000 });
+      await aucunBoutonRecouvert(page, `découverte, comptage ${taille}`);
       await page.locator('.decouverte .cta').click();
       await expect(page.getByTestId('fin-decouverte')).toBeVisible();
       await aucunBoutonRecouvert(page, `découverte, fin ${taille}`);

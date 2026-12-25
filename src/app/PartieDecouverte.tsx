@@ -1,288 +1,318 @@
-// Partie de découverte (#524) : une vraie partie 9 × 9 contre Mochi, scénarisée, où chaque notion du go arrive au moment
-// où elle se produit (src/content/decouverte.ts, prouvé par decouverte.test.ts).
+// Partie de découverte (#524), libre depuis #745 : une vraie partie 9 × 9 contre Mochi. Le joueur joue où il veut ; chaque
+// règle s'explique une seule fois, quand elle arrive sur le plateau (src/app/decouverte.ts). Mochi s'adapte à lui
+// (src/engine/mochiDecouverte.ts), et finit les frontières puis compte à sa place, sans pierre morte à toucher.
 //
-// Même grammaire que le lecteur de leçon (Lecon.tsx) : la barre (quitter, notion en cours, « 3 / 15 notions »), le
-// plateau, Mochi qui parle juste dessous, puis une seule action quand il en faut une (Continuer, Passer). Le plus
-// souvent, l'action est sur le plateau : le point marqué d'un anneau de jade. Une erreur n'est jamais bloquante :
-// Mochi dit pourquoi, le joueur rejoue.
+// Même grammaire que le lecteur de leçon (Lecon.tsx) : la barre (quitter, but en cours, avancement), le plateau, Mochi qui
+// parle juste dessous, puis une seule action au plus. Après une hésitation, Mochi entoure un endroit où regarder.
 //
 // Composant autonome, chargé à la demande avec ses styles (src/app/ecrans.ts) : rien dans le chargement initial.
 // `onFin` : la partie est finie (l'appelant propose la suite). `onQuitter` : le joueur sort avant la fin.
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { SCENARIO, MORTES, TAILLE, estDebutDeNotion, points, positionAvant } from '../content/decouverte';
 import type { CleDecouverte } from '../content/decouverte.fr';
 import { Board, type BoardMarks } from '../ui/Board';
-import { C, M, vueDe } from '../ui/boardArt';
 import { PortraitMochi, type HumeurMochi } from '../ui/Portrait';
 import { Marque, Retour } from '../ui/Lecteur';
 import { useTitreFocus } from '../ui/titreFocus';
 import { Confettis } from '../ui/Confettis';
 import { XpEnLigne } from '../ui/PastilleXp';
 import { useExercice } from '../ui/celebrations';
-import { groupAt, play, type Position } from '../go/rules';
-import { toLabel } from '../go/coords';
-import { score } from '../go/score';
-import { frontieresOuvertes } from '../go/frontieres';
-import { KOMI_NORMAL } from './equilibrage';
+import { bestMove, estimateLead, proposeComptage } from '../engine';
+import { opponent } from '../engine/adversaires';
+import { choixMochi, coupDoux, type ButDecouverte } from '../engine/mochiDecouverte';
+import { coupDeFermeture, frontieresOuvertes } from '../go/frontieres';
+import { newPosition, play, type Position } from '../go/rules';
 import { prefersReducedMotion, readLocal, writeLocal } from './hooks';
 import { settingsCourants } from './settings';
 import { gagnerXp } from './xp';
-import { DECOUVERTE_KEY, avancer, lireAvancement, progression, td, terminer, cleErreur } from './decouverte';
-import { EVENTS, track } from '../data/analytics';
+import {
+  CAPTURES, COUPS_MAX, DECOUVERTE_KEY, HESITATION_MS, NOTIONS, PIERRES_FERMEE, PIERRES_FINIR, TAILLE,
+  aideLibre, ajouterCoup, butApres, dansSonTerrain, lireAvancement, momentDe, pointsActuels, rejouer, resultat, td, terrains, toutFerme,
+  type Moment, type Notion,
+} from './decouverte';
+import { captureError, EVENTS, track } from '../data/analytics';
 import { playCapture, playFail, playStone, playSuccess, playVictory } from '../ui/sound';
 import { hapticFail, hapticIllegal, hapticStone, hapticSuccess, hapticVictory } from '../ui/haptics';
 import '../ui/lecon.css';
 import '../ui/decouverte.css';
 
-/** Pause entre la pierre du joueur et la réponse de Mochi, quand il n'y a pas de mot entre les deux. */
+/** Pause entre la pierre du joueur et la réponse de Mochi. */
 const REPONSE_MS = 650;
+/** Pause entre deux coups quand Mochi finit les frontières, et nombre de coups au plus. */
+const FINITION_MS = 220;
+const FINITION_MAX = 60;
+/** Le temps de lire une règle nouvelle avant qu'une aide la remplace. */
+const LECTURE_MS = 6000;
 
-/** Ce que l'écran montre pour le moment en cours. */
-type Etat =
-  | { quoi: 'consigne' }
-  /** Bon coup : la pierre est posée ; `bravo` attend « Continuer », sinon Mochi répond après REPONSE_MS. */
-  | { quoi: 'juste'; apres: Position; p: number; bravo: boolean }
-  /** Erreur douce : le point est barré, Mochi explique ; le plateau reste jouable. */
-  | { quoi: 'erreur'; p: number; cle: CleDecouverte; n: number; refus?: boolean };
+type Parole = Moment & { ton: 'neutre' | 'juste' | 'revoir'; n: number };
+type Resultat = ReturnType<typeof resultat>;
+type Phase = { quoi: 'jeu' } | { quoi: 'finition' } | { quoi: 'compte'; mortes: number[]; r: Resultat } | { quoi: 'fini'; r: Resultat; xp: boolean };
+
+const pause = (ms: number) => new Promise(r => window.setTimeout(r, ms));
+const nbPierres = (pos: Position) => pos.board.reduce((n, v) => n + (v ? 1 : 0), 0);
+const mortesDe = (pos: Position, sur = false) => proposeComptage(pos, 0, { sur }).then(c => c.dead, (e: unknown) => {
+  captureError(e, { categorie: 'rendu', origine: 'comptage' });
+  return [] as number[];
+});
+
+/** Le coup de Mochi : doux tout de suite, ou demandé au moteur simple avec la part de hasard qui suit l'écart. */
+async function coupMochi(pos: Position, but: ButDecouverte): Promise<number> {
+  const pomme = opponent('pomme');
+  try {
+    // Tests de bout en bout (build VITE_E2E) : coups écrits d'avance, lus par `bestMove` (src/engine/index.ts).
+    if (import.meta.env.VITE_E2E && (window as unknown as { __coupsOrdi?: number[] }).__coupsOrdi?.length) return await bestMove(pos, pomme);
+    const avance = but === 'terrain' ? (await estimateLead(pos, 0, { kataGo: false }))?.lead ?? 0 : 0;
+    const choix = choixMochi(pos, but, avance, Math.random);
+    return 'move' in choix ? choix.move : await bestMove(pos, { ...pomme, hasard: choix.hasard }, { komi: 0 });
+  } catch (e) {
+    captureError(e, { categorie: 'rendu', origine: 'ordi' });
+    return coupDoux(pos, Math.random);
+  }
+}
 
 export function PartieDecouverte({ onFin, onQuitter }: { onFin: () => void; onQuitter: () => void }) {
-  const [depart] = useState(() => lireAvancement(readLocal<unknown>(DECOUVERTE_KEY, null)));
-  const [i, setI] = useState(depart.etape);
-  const [etat, setEtat] = useState<Etat>({ quoi: 'consigne' });
-  const [fini, setFini] = useState(false);
+  // « Rejouer » repart d'un écran neuf : la partie gardée vient d'être effacée.
+  const [partie, setPartie] = useState(0);
+  return <Partie key={partie} onFin={onFin} onQuitter={onQuitter} onRejouer={() => { setPartie(n => n + 1); window.scrollTo({ top: 0 }); }} />;
+}
+
+function Partie({ onFin, onQuitter, onRejouer }: { onFin: () => void; onQuitter: () => void; onRejouer: () => void }) {
+  const [depart] = useState(() => {
+    const a = lireAvancement(readLocal<unknown>(DECOUVERTE_KEY, null));
+    return { ...a, ...(rejouer(a.coups) ?? { pos: newPosition(TAILLE), but: 'capture' as const, coupsNoirs: 0 }) };
+  });
+  const [jeu, setJeu] = useState({ pos: depart.pos, but: depart.but, coupsNoirs: depart.coupsNoirs, coups: depart.coups });
+  const [phase, setPhase] = useState<Phase>({ quoi: 'jeu' });
+  const vues = useRef<Notion[]>(depart.vues);
+  const [parole, setParole] = useState<Parole>({ cle: depart.coups ? 'ecran.reprise' : 'poser', ton: 'neutre', n: 0 });
+  const [aide, setAide] = useState<number | null>(null);
+  const [refus, setRefus] = useState<{ p: number; n: number } | null>(null);
+  /** Mochi propose de compter : tout est fermé, il passe, ou la partie est longue. */
+  const [compter, setCompter] = useState(false);
   const [reduit] = useState(prefersReducedMotion);
   const [reglages] = useState(settingsCourants);
-  // Une phrase de reprise, seulement sur le premier moment montré après un départ en cours de partie.
-  const [reprise, setReprise] = useState(depart.etape > 0);
-  // Comme une leçon (#236) : toute la partie, écran de fin compris, est un exercice. L'XP se lit sur l'écran de fin ;
-  // la fête d'un niveau franchi attend qu'on le quitte.
+  const vivant = useRef(true);
+  /** La phrase dite sur le coup du joueur reste pendant la réponse de Mochi (une prise, un nouveau but). */
+  const garder = useRef(false);
+  // Comme une leçon (#236) : toute la partie, écran de fin compris, est un exercice.
   useExercice(true);
   const titre = useTitreFocus();
-  const m = SCENARIO[i];
-  const { pos, dernier } = useMemo(() => positionAvant(i), [i]);
+  const { pos, but, coupsNoirs, coups } = jeu;
 
-  // Avancement gardé à chaque moment atteint ; mesure de chaque notion atteinte (et de celle où l'on reprend).
-  const premiere = useRef(true);
-  useEffect(() => {
-    writeLocal(DECOUVERTE_KEY, avancer(lireAvancement(readLocal<unknown>(DECOUVERTE_KEY, null)), i));
-    if (premiere.current || estDebutDeNotion(i)) {
-      const { n, notion } = progression(i);
-      track(EVENTS.decouverteEtape, { index: n, concept: notion, reprise: premiere.current && i > 0 });
-    }
-    premiere.current = false;
-  }, [i]);
-
-  // Réponse de Mochi (le coup qui vient d'arriver sur le plateau) : son claquement, plus sourd que celui du joueur.
-  const avant = useRef(i);
-  useEffect(() => {
-    const prec = SCENARIO[avant.current];
-    avant.current = i;
-    if (!prec || prec === m || prec.type !== 'coup' || prec.reponse === 'passe' || dernier == null || dernier < 0) return;
-    playStone(dernier, TAILLE, true);
-    const prises = pos.captures[2] - positionAvant(i - 1).pos.captures[2];
-    if (prises > 0) playCapture(prises);
-  }, [i]); // eslint-disable-line react-hooks/exhaustive-deps
-
-  function suivant() {
-    setReprise(false);
-    if (i >= SCENARIO.length - 1) { finir(); return; }
-    setEtat({ quoi: 'consigne' });
-    setI(i + 1);
+  /** Une règle est notée comme expliquée, et mesurée, la première fois seulement. */
+  function noter(notion: Notion | undefined, reprise = false) {
+    if (!notion || (!reprise && vues.current.includes(notion))) return;
+    if (!reprise) vues.current = [...vues.current, notion];
+    track(EVENTS.decouverteEtape, { index: NOTIONS.indexOf(notion) + 1, concept: notion, reprise });
   }
-  function finir() {
+  function dire(m: Moment, ton: Parole['ton'] = 'neutre', tenir = false) {
+    garder.current = tenir;
+    noter(m.notion);
+    // Le même but redit au tour suivant : la bulle ne bouge pas, et un lecteur d'écran ne la relit pas.
+    setParole(p => ({ ...m, ton, n: p.cle === m.cle && m.cle.startsWith('but.') && p.vars?.n === m.vars?.n ? p.n : p.n + 1 }));
+  }
+
+  useEffect(() => {
+    vivant.current = true;
+    const derniere = depart.vues.at(-1);
+    if (depart.coups && derniere) noter(derniere, true); else noter('poser');
+    return () => { vivant.current = false; };
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
+  useEffect(() => {
+    if (phase.quoi !== 'jeu' || !coups) return;
+    writeLocal(DECOUVERTE_KEY, { ...lireAvancement(readLocal<unknown>(DECOUVERTE_KEY, null)), coups, vues: vues.current });
+  }, [coups, parole.n]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  function onPlay(p: number) {
+    if (phase.quoi !== 'jeu' || pos.toPlay !== 1) return;
+    const r = play(pos, p);
+    if (typeof r === 'string') {
+      if (r === 'ko' || r === 'suicide') {
+        playFail(); hapticIllegal();
+        setRefus(s => ({ p, n: (s?.n ?? 0) + 1 }));
+        dire({ cle: r, notion: r }, 'revoir');
+      }
+      return;
+    }
+    playStone(p, TAILLE); hapticStone();
+    setAide(null); setRefus(null); garder.current = false;
+    const gain = r.captures[1] - pos.captures[1], n = coupsNoirs + 1, suite = butApres(but, r, n);
+    if (gain > 0) { playCapture(gain); playSuccess(); hapticSuccess(); }
+    if (suite !== but) dire({ cle: r.captures[1] >= CAPTURES ? 'terrain' : 'terrain.sans', notion: 'terrain' }, gain > 0 ? 'juste' : 'neutre', true);
+    else if (gain > 0) {
+      const premiere = !vues.current.includes('capture');
+      dire({ cle: gain > 1 && !premiere ? 'capture.plusieurs' : premiere ? 'capture' : 'capture.encore', notion: premiere ? 'capture' : undefined, vars: { n: gain } }, 'juste', true);
+    } else if (but === 'terrain' && !vues.current.includes('dedans') && dansSonTerrain(pos, r, p)) dire({ cle: 'dedans', notion: 'dedans' }, 'neutre', true);
+    setJeu({ pos: r, but: suite, coupsNoirs: n, coups: ajouterCoup(coups, p) });
+  }
+
+  // La réponse de Mochi, après une courte pause (presque aucune en mouvements réduits).
+  useEffect(() => {
+    if (phase.quoi !== 'jeu' || pos.toPlay !== 2) return;
+    let annule = false;
+    void Promise.all([coupMochi(pos, but), pause(reduit ? 120 : REPONSE_MS)]).then(async ([m]) => {
+      if (annule) return;
+      const joue = play(pos, m), r = typeof joue === 'string' ? play(pos, -1) as Position : joue, passe = r.lastMove === -1;
+      if (!passe) playStone(r.lastMove!, TAILLE, true);
+      const perdues = r.captures[2] - pos.captures[2];
+      if (perdues > 0) { playCapture(perdues); hapticFail(); }
+      setJeu(j => ({ ...j, pos: r, coups: ajouterCoup(coups, passe ? -1 : m) }));
+      const moment = momentDe(pos, r, but, vues.current);
+      // Une règle qui vient d'être dite reste à l'écran, sauf si une pierre du joueur est prise ou menacée.
+      const urgent = moment.cle.startsWith('danger') || moment.cle.startsWith('perdue');
+      if (!garder.current || urgent) dire(moment, perdues > 0 ? 'revoir' : 'neutre');
+      if (but !== 'terrain' || compter) return;
+      const long = coupsNoirs >= COUPS_MAX;
+      const ferme = passe || (nbPierres(r) >= PIERRES_FERMEE && toutFerme(r, await mortesDe(r)));
+      if (!vivant.current || !(ferme || long)) return;
+      setCompter(true); setAide(null);
+      dire(ferme ? { cle: 'fin', notion: 'fin' } : { cle: 'fin.longue' }, 'neutre', true);
+    });
+    return () => { annule = true; };
+  }, [pos, phase.quoi]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Hésitation : un endroit où regarder, jamais le point. Inutile si le point vert est déjà montré.
+  const montre = /^(atari|danger)/.test(parole.cle);
+  const attend = phase.quoi === 'jeu' && pos.toPlay === 1 && !compter && aide === null && !montre;
+  useEffect(() => {
+    if (!attend) return;
+    const t = window.setTimeout(montrerAide, HESITATION_MS + (parole.notion || garder.current ? LECTURE_MS : 0));
+    return () => window.clearTimeout(t);
+  }, [attend, parole.n]); // eslint-disable-line react-hooks/exhaustive-deps
+  function montrerAide() {
+    const a = aideLibre(pos, but);
+    if (!a) return;
+    setAide(a.zone); dire({ cle: a.cle });
+  }
+
+  /** Mochi ferme les frontières pour les deux, un coup chacun, puis compte. Le joueur ne marque aucune pierre morte. */
+  async function finir() {
+    setPhase({ quoi: 'finition' }); setAide(null); setRefus(null);
+    dire({ cle: 'compte.finir' });
+    let q = pos;
+    for (let k = 0, passes = 0, mortes: number[] = []; k < FINITION_MAX && passes < 2; k++) {
+      if (k % 4 === 0) mortes = await mortesDe(q);
+      if (!vivant.current) return;
+      const m = coupDeFermeture(q, mortes);
+      q = play(q, m) as Position;
+      passes = m < 0 ? passes + 1 : 0;
+      if (m < 0) continue;
+      const vu = q;
+      setJeu(j => ({ ...j, pos: vu })); playStone(m, TAILLE, q.toPlay === 1);
+      if (!reduit) await pause(FINITION_MS);
+    }
+    const mortes = await mortesDe(q, true);
+    if (vivant.current) setPhase({ quoi: 'compte', mortes, r: resultat(q, mortes) });
+  }
+  function terminer(r: Resultat) {
     const deja = lireAvancement(readLocal<unknown>(DECOUVERTE_KEY, null)).fini;
-    writeLocal(DECOUVERTE_KEY, terminer());
-    track(EVENTS.decouverteFinie, { premiere: !deja });
-    // XP comme une leçon (docs/game-design/economie.md), une seule fois par appareil.
+    writeLocal(DECOUVERTE_KEY, { coups: '', vues: [], fini: true });
+    track(EVENTS.decouverteFinie, { premiere: !deja, issue: r.issue, coups: coupsNoirs, captures: pos.captures[1] });
+    // XP comme une leçon (docs/game-design/economie.md), une seule fois par appareil, victoire ou non.
     if (!deja) gagnerXp('lecon');
-    setFini(true);
+    setPhase({ quoi: 'fini', r, xp: !deja });
     window.scrollTo({ top: 0 });
   }
   function quitter() {
-    const { n, notion } = progression(i);
-    track(EVENTS.decouverteQuittee, { concept: notion, index: n });
+    const concept = vues.current.at(-1) ?? 'poser';
+    track(EVENTS.decouverteQuittee, { concept, index: NOTIONS.indexOf(concept) + 1 });
     onQuitter();
   }
 
-  // Bon coup sans mot : Mochi répond tout seul, après un temps (tout de suite en mouvements réduits).
-  useEffect(() => {
-    if (etat.quoi !== 'juste' || etat.bravo) return;
-    const t = window.setTimeout(suivant, reduit ? 120 : REPONSE_MS);
-    return () => window.clearTimeout(t);
-  }, [etat]); // eslint-disable-line react-hooks/exhaustive-deps
-
-  function erreur(p: number, cle: CleDecouverte, refus = false) {
-    playFail(); if (refus) hapticIllegal(); else hapticFail();
-    setReprise(false);
-    setEtat(e => ({ quoi: 'erreur', p, cle, refus, n: (e.quoi === 'erreur' ? e.n : 0) + 1 }));
-  }
-
-  function onPlay(p: number) {
-    if (etat.quoi === 'juste') return;
-    const label = toLabel(p, TAILLE);
-    if (m.type === 'essai') {
-      if (m.points.includes(label)) {
-        // Le refus attendu : la pierre fantôme tremble, et le moment suivant explique la règle.
-        const r = play(pos, p);
-        if (r === m.refus) { playFail(); hapticIllegal(); setShake(s => ({ p, n: (s?.n ?? 0) + 1 })); suivant(); }
-        return;
-      }
-      erreur(p, `${m.id}.non` as CleDecouverte);
-      return;
-    }
-    if (m.type === 'passe') {
-      // Un coup dans son propre territoire (pierres mortes retirées) ne rapporte rien : il coûte 1 point (prouvé par
-      // src/content/decouverte.test.ts). Ailleurs, le rappel du moment.
-      const chezToi = score(pos, KOMI_NORMAL, 'japanese', new Set(points(MORTES))).owner[p] === 1;
-      erreur(p, `${m.id}.${chezToi ? 'territoire' : 'non'}` as CleDecouverte);
-      return;
-    }
-    if (m.type !== 'coup') return;
-    const r = play(pos, p);
-    if (typeof r === 'string') {
-      if (r === 'ko' || r === 'suicide') { setShake(s => ({ p, n: (s?.n ?? 0) + 1 })); erreur(p, `refus.${r}`, true); }
-      return;
-    }
-    if (label !== m.attendu) { playStone(p, TAILLE); erreur(p, cleErreur(m.id, label, m.erreurs)); return; }
-    playStone(p, TAILLE); hapticStone();
-    if (r.captures[1] > pos.captures[1]) playCapture(r.captures[1] - pos.captures[1]);
-    if (m.bravo) { playSuccess(); hapticSuccess(); }
-    setReprise(false);
-    setEtat({ quoi: 'juste', apres: r, p, bravo: !!m.bravo });
-  }
-  const [shake, setShake] = useState<{ p: number; n: number } | null>(null);
-  const compte = m.type === 'compte' ? m.vue : null;
-  const final = useMemoFinal(compte !== null);
-
-  if (fini) return <FinDecouverte celebrer={reglages.celebrations} reduit={reduit} onFin={onFin} />;
+  const zones = useMemo(() => terrains(pos), [pos]);
+  if (phase.quoi === 'fini') return <FinDecouverte r={phase.r} xp={phase.xp} celebrer={reglages.celebrations} reduit={reduit} onFin={onFin} onRejouer={onRejouer} />;
 
   // ---------- Ce que montre le plateau ----------
-  const montre = etat.quoi === 'juste' ? etat.apres : pos;
-  let board = montre.board;
-  const marks: BoardMarks = { last: etat.quoi === 'juste' ? etat.p : dernier };
-  if (compte && final) {
-    // Comptage : la pierre morte est d'abord montrée (barrée), puis retirée ; les territoires se colorent tour à tour.
-    if (compte === 'mortes') marks.dead = final.mortes;
-    else board = final.sansMortes;
-    const owner = new Int8Array(final.score.owner.length);
-    const garder = compte === 'territoire' || compte === 'prisonniers' ? [1] : compte === 'blanc' ? [2] : compte === 'mortes' ? [] : [1, 2];
-    final.score.owner.forEach((o, q) => { if (garder.includes(o)) owner[q] = o; });
-    if (garder.length) {
-      marks.owner = owner;
-      if (!reduit && (compte === 'territoire' || compte === 'blanc')) marks.ownerFondu = true;
-    }
-    marks.last = null;
-  } else {
-    const libs = new Set<number>();
-    for (const s of points(m.libs)) if (montre.board[s]) for (const l of groupAt(montre.board, TAILLE, s).liberties) libs.add(l);
-    if (libs.size) marks.libs = [...libs];
-    marks.targets = points(m.cibles).filter(s => montre.board[s]);
-    if (m.id === 'frontiere' && etat.quoi !== 'juste') marks.ouverts = frontieresOuvertes(montre.board, TAILLE);
+  const compte = phase.quoi === 'compte' ? phase : null, aToi = phase.quoi === 'jeu' && pos.toPlay === 1;
+  const marks: BoardMarks = { last: compte ? null : pos.lastMove };
+  if (compte) { marks.owner = compte.r.owner; marks.ownerFondu = !reduit; marks.dead = new Set(compte.mortes); }
+  else if (but === 'terrain') marks.owner = zones.owner;
+  if (aToi) {
+    marks.libs = parole.libs; marks.targets = parole.cibles; marks.zone = aide ?? undefined; marks.mistake = refus?.p;
+    if (parole.ouverts) marks.ouverts = frontieresOuvertes(pos.board, TAILLE);
   }
-  if (etat.quoi === 'erreur') marks.mistake = etat.p;
-  if (compte === 'mortes' && final) marks.targets = [...final.mortes];
-  const halo = etat.quoi === 'juste' ? [] : m.type === 'coup' ? points([m.attendu]) : m.type === 'essai' ? points(m.points) : [];
-  const jouable = (m.type === 'coup' || m.type === 'essai' || m.type === 'passe') && etat.quoi !== 'juste';
 
   // ---------- Ce que dit Mochi ----------
-  const cle: CleDecouverte = etat.quoi === 'erreur' ? etat.cle : etat.quoi === 'juste' && etat.bravo ? `${m.id}.bravo` as CleDecouverte : m.id as CleDecouverte;
-  const parole = (reprise && etat.quoi === 'consigne' ? `${td('ecran.reprise')} ` : '') + td(cle);
-  const humeur: HumeurMochi = etat.quoi === 'erreur' ? 'pensif' : etat.quoi === 'juste' ? 'content' : compte === 'resultat' ? 'fier' : 'neutre';
-  const repere = halo.length ? td('ecran.repere', { point: halo.map(p => toLabel(p, TAILLE)).join(', ') }) : '';
+  const texte = compte
+    ? [compte.mortes.length > 0 && td('compte.mortes'), td('compte.detail', { t1: compte.r.terrain[1], p1: compte.r.prises[1], toi: compte.r.toi, t2: compte.r.terrain[2], p2: compte.r.prises[2], mochi: compte.r.mochi })].filter(Boolean).join(' ')
+    : td(parole.cle, parole.vars);
+  const ton = compte ? 'neutre' : parole.ton;
+  const humeur: HumeurMochi = ton === 'revoir' ? 'pensif' : ton === 'juste' ? 'content' : compte ? 'fier' : 'neutre';
 
-  // ---------- L'action principale, quand il en faut une ----------
-  const dernierMoment = i === SCENARIO.length - 1;
-  let action: { texte: string; agir: () => void } | null = null;
-  if (etat.quoi === 'juste' && etat.bravo) action = { texte: td('ecran.continuer'), agir: suivant };
-  else if (m.type === 'info' || m.type === 'compte') action = { texte: td(compte === 'komi' ? 'ecran.compter' : 'ecran.continuer'), agir: dernierMoment ? finir : suivant };
-  else if (m.type === 'passe') action = { texte: td('ecran.passer'), agir: suivant };
-
-  const { n, total, notion } = progression(i);
+  const { toi, mochi } = compte ? compte.r : pointsActuels(pos), prises = Math.min(CAPTURES, pos.captures[1]);
+  const finissable = but === 'terrain' && nbPierres(pos) >= PIERRES_FINIR;
   return (
-    <div className="lecteur lecteur-lecon decouverte" data-moment={etat.quoi === 'erreur' ? 'revoir' : etat.quoi === 'juste' ? 'juste' : 'consigne'}
-      data-etape={m.id} data-notion={notion}>
+    <div className="lecteur lecteur-lecon decouverte" data-moment={ton === 'revoir' ? 'revoir' : ton === 'juste' ? 'juste' : 'consigne'}
+      data-phase={phase.quoi} data-but={but} data-parole={parole.cle} data-tour={aToi ? 'toi' : 'mochi'}>
       <div className="lecteur-tete">
         <Retour label={td('ecran.quitter')} onClick={quitter} />
         <div className="lecteur-nom lecteur-nom-lecon">
-          <div className="decouverte-progres" role="progressbar" aria-label={td('ecran.titre')} aria-valuemin={1} aria-valuemax={total} aria-valuenow={n}
-            aria-valuetext={td('ecran.notions', { n, total })}>
-            <span className="decouverte-barre" aria-hidden="true"><i style={{ width: `${(n / total) * 100}%` }} /></span>
-            <small data-testid="decouverte-notions">{td('ecran.notions', { n, total })}</small>
-          </div>
-          <h2 className="lecteur-titre" ref={titre} tabIndex={-1}><span>{td(`notion.${notion}` as CleDecouverte)}</span></h2>
+          {but === 'capture' ? (
+            <div className="decouverte-progres" role="progressbar" aria-label={td('ecran.but.capture')} aria-valuemin={0} aria-valuemax={CAPTURES} aria-valuenow={prises}
+              aria-valuetext={td('ecran.prises', { n: prises, total: CAPTURES })}>
+              <span className="decouverte-barre" aria-hidden="true"><i style={{ width: `${(prises / CAPTURES) * 100}%` }} /></span>
+              <small data-testid="decouverte-score">{td('ecran.prises', { n: prises, total: CAPTURES })}</small>
+            </div>
+          ) : (
+            <div className="decouverte-progres"><small data-testid="decouverte-score">{td('ecran.points', { toi, mochi })}</small></div>
+          )}
+          <h2 className="lecteur-titre" ref={titre} tabIndex={-1}><span>{td(phase.quoi === 'jeu' ? `ecran.but.${but}` as CleDecouverte : 'ecran.but.compte')}</span></h2>
         </div>
       </div>
 
       <div className="lecteur-plateau">
         <div className="plateau-cadre">
-          <Board lieu="lecon" size={TAILLE} board={board} interactive={jouable} confirmTouch={reglages.confirmTouch} onPlay={onPlay} marks={marks}
-            shake={shake} toucher={m.type === 'essai'} noms={{ 2: 'Mochi' }} />
-          <HaloRepere points={halo} />
+          <Board lieu="lecon" size={TAILLE} board={pos.board} interactive={aToi} confirmTouch={reglages.confirmTouch} onPlay={onPlay} marks={marks}
+            shake={refus} versCouvercles noms={{ 2: 'Mochi' }} />
         </div>
       </div>
 
       <div className="mochi-zone">
         <PortraitMochi humeur={humeur} decoratif className="mochi-portrait" />
-        <div key={`${i}-${etat.quoi}-${etat.quoi === 'erreur' ? etat.n : 0}`} role="status" aria-live="polite"
-          className={['bubble', 'mochi-bulle', etat.quoi === 'erreur' && 'verdict verdict-revoir', etat.quoi === 'juste' && etat.bravo && 'verdict verdict-juste'].filter(Boolean).join(' ')}>
-          {etat.quoi === 'erreur' && <Marque juste={false} taille={26} />}
-          {etat.quoi === 'juste' && etat.bravo && <Marque juste taille={26} />}
-          <p>{parole}{repere && <span className="sr-only"> {repere}</span>}</p>
+        <div key={compte ? 'compte' : parole.n} role="status" aria-live="polite"
+          className={['bubble', 'mochi-bulle', ton !== 'neutre' && `verdict verdict-${ton}`].filter(Boolean).join(' ')}>
+          {ton !== 'neutre' && <Marque juste={ton === 'juste'} taille={26} />}
+          <p>{texte}</p>
         </div>
       </div>
 
       <div className="lecon-actions">
-        {action && <button type="button" className="cta" data-action={m.type === 'passe' ? 'passer' : 'continuer'} onClick={action.agir}>{action.texte}</button>}
+        {compte ? <button type="button" className="cta" data-action="continuer" onClick={() => terminer(compte.r)}>{td('ecran.continuer')}</button>
+          : phase.quoi === 'jeu' && compter ? <button type="button" className="cta" data-action="compter" disabled={!aToi} onClick={() => void finir()}>{td('ecran.compter')}</button>
+          : aToi && finissable ? <button type="button" className="lien" data-action="finir" onClick={() => void finir()}>{td('ecran.finir')}</button>
+          : aToi && aide === null && !montre ? <button type="button" className="lien" data-action="pouce" onClick={montrerAide}>{td('ecran.pouce')}</button>
+          : null}
       </div>
     </div>
   );
 }
 
-/** Position finale et comptage (règle japonaise, komi de l'app), calculés une fois, au premier moment du comptage. */
-function useMemoFinal(actif: boolean) {
-  return useMemo(() => {
-    if (!actif) return null;
-    const fin = positionAvant(SCENARIO.length).pos;
-    const mortes = new Set(points(MORTES));
-    const sansMortes = fin.board.slice();
-    for (const p of mortes) sansMortes[p] = 0;
-    return { mortes, sansMortes, score: score(fin, KOMI_NORMAL, 'japanese', mortes) };
-  }, [actif]);
-}
-
-/** Anneau de jade qui respire autour du point à jouer (le repère), posé sur le bois. Muet, sans toucher. */
-function HaloRepere({ points: liste }: { points: number[] }) {
-  if (!liste.length) return null;
-  const vb = vueDe(TAILLE, null);
-  const cx = (p: number) => M + (p % TAILLE) * C, cy = (p: number) => M + Math.floor(p / TAILLE) * C;
-  return (
-    <svg className="halos" viewBox={`${vb.x} ${vb.y} ${vb.span} ${vb.span}`} aria-hidden="true" focusable="false" data-repere={liste.map(p => toLabel(p, TAILLE)).join(' ')}>
-      {liste.map(p => <circle key={p} className="halo-guide" cx={cx(p)} cy={cy(p)} r={C * 0.7} />)}
-    </svg>
-  );
-}
-
-/** Fin : Mochi fier, « Victoire ! », l'XP gagnée lue sur place, et une seule action : la suite, que l'appelant propose. */
-function FinDecouverte({ celebrer, reduit, onFin }: { celebrer: boolean; reduit: boolean; onFin: () => void }) {
+/** Fin : le vrai résultat, l'XP si elle vient d'être gagnée, et la suite. Après une défaite, l'action principale est la revanche. */
+function FinDecouverte({ r, xp, celebrer, reduit, onFin, onRejouer }: { r: Resultat; xp: boolean; celebrer: boolean; reduit: boolean; onFin: () => void; onRejouer: () => void }) {
   const titre = useRef<HTMLHeadingElement>(null);
   const portrait = useRef<HTMLDivElement>(null);
   const [gerbe, setGerbe] = useState<null | { x: number; y: number }>(null);
+  const gagne = r.issue === 'gagne';
   useEffect(() => {
     titre.current?.focus({ preventScroll: true });
     if (!celebrer) return;
+    if (!gagne) { playSuccess(); return; }
     playVictory(); hapticVictory();
     if (reduit) return;
-    const r = portrait.current?.getBoundingClientRect();
-    setGerbe(r ? { x: r.left + r.width / 2, y: r.top + r.height / 2 } : { x: window.innerWidth / 2, y: window.innerHeight * 0.3 });
+    const b = portrait.current?.getBoundingClientRect();
+    setGerbe(b ? { x: b.left + b.width / 2, y: b.top + b.height / 2 } : { x: window.innerWidth / 2, y: window.innerHeight * 0.3 });
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  const suite = { texte: td('ecran.continuer'), agir: onFin }, encore = { texte: td('ecran.rejouer'), agir: onRejouer };
+  const [principale, seconde] = gagne ? [suite, encore] : [encore, suite];
   return (
-    <div className="lecteur fin-lecon fin-decouverte" data-testid="fin-decouverte">
-      <div className="fin-sceau" ref={portrait}><PortraitMochi humeur="fier" taille={96} decoratif /></div>
-      <h2 className="fin-titre" ref={titre} tabIndex={-1}>{td('fin.titre')}</h2>
-      <p className="fin-acquis">{td('fin.texte')}</p>
-      <div className="fin-gain"><XpEnLigne anime={celebrer} /></div>
+    <div className="lecteur fin-lecon fin-decouverte" data-testid="fin-decouverte" data-issue={r.issue}>
+      <div className="fin-sceau" ref={portrait}><PortraitMochi humeur={gagne ? 'fier' : 'content'} taille={96} decoratif /></div>
+      <h2 className="fin-titre" ref={titre} tabIndex={-1}>{td(`fin.${r.issue}`)}</h2>
+      <p className="fin-acquis">{td(`fin.${r.issue}.texte`, { toi: r.toi, mochi: r.mochi })}</p>
+      {xp && <div className="fin-gain"><XpEnLigne anime={celebrer} /></div>}
       <div className="fin-actions">
-        <button type="button" className="cta" onClick={onFin}>{td('fin.continuer')}</button>
+        <button type="button" className="cta" onClick={principale.agir}>{principale.texte}</button>
+        <button type="button" className="lien" onClick={seconde.agir}>{seconde.texte}</button>
       </div>
       {gerbe && <Confettis origine={gerbe} onFin={() => setGerbe(null)} />}
     </div>

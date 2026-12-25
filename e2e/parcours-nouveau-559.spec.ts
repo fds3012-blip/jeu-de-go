@@ -3,8 +3,7 @@ import { ouvrirParTheme } from './problemes';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { SCENARIO } from '../src/content/decouverte';
-import { faireMoment, surMoment } from './decouverte';
+import { COUPS_JOUEUR, aToi, jouerCoups } from './decouverte';
 import { brancher, fauxServeur } from './fauxSupabase';
 import { mesurer, type Mesure } from './mesures';
 import { abandonner, attendrePierre, jouer, jouerSuite, lancerADeux, passer, passerJusquAuScore, plateau, toucher, toucherCta } from './plateau';
@@ -130,16 +129,17 @@ for (const cfg of CONFIGS) {
       await gagnerLaMiniPartie(page, 7);
       await capturer(page, cfg, '02l-regles-fin', mesures);
       await page.getByRole('button', { name: T.decouverteMochi }).click();
-      await surMoment(page, SCENARIO[0].id);
+      await aToi(page);
       await capturer(page, cfg, '02m-decouverte-1', mesures);
-      // En anglais, les aides (faireMoment : « Passer ») parlent français : la découverte s'arrête avant le moment « mort » (une passe).
-      const dernier = cfg.langue === 'en' ? SCENARIO.findIndex(m => m.id === 'mort') : SCENARIO.length;
-      for (let i = 0; i < dernier; i++) {
-        const m = SCENARIO[i];
-        if (['capture', 'echelle', 'ko2', 'frontiere', 'mort', 'compte2', 'compte6'].includes(m.id)) await capturer(page, cfg, `02n-decouverte-${m.id}`, mesures);
-        await faireMoment(page, i);
+      // #745 : la partie libre, jouée jusqu'au bout avec la partie écrite des aides ; une capture à chaque règle qui arrive.
+      for (const [de, a, nom] of [[1, 1, 'libertes'], [2, 3, 'atari'], [4, 4, 'capture'], [5, 9, 'terrain'], [10, 27, 'frontieres'], [28, COUPS_JOUEUR, 'ferme']] as const) {
+        await jouerCoups(page, de, a);
+        await capturer(page, cfg, `02n-decouverte-${nom}`, mesures);
       }
-      if (cfg.langue === 'en') { await ctx.close(); return; }
+      await page.locator('.decouverte [data-action="compter"]').click();
+      await page.locator('.decouverte [data-action="continuer"]').waitFor({ timeout: 30_000 });
+      await capturer(page, cfg, '02n-decouverte-compte', mesures);
+      await page.locator('.decouverte [data-action="continuer"]').click();
       await capturer(page, cfg, '02o-decouverte-fin', mesures);
       await page.getByTestId('fin-decouverte').locator('.cta').click();
       await expect(page.locator('.accueil')).toBeVisible();

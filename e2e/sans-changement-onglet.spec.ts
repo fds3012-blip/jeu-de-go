@@ -1,8 +1,7 @@
 import { expect, test, type Browser, type Page } from '@playwright/test';
-import { SCENARIO } from '../src/content/decouverte';
 import { brancher, fauxServeur, JETON, PARTIE, type FauxServeur } from './fauxSupabase';
 import { abandonner, ouvrirAvecMochi, passer, plateau, toucherCta } from './plateau';
-import { faireMoment } from './decouverte';
+import { COUPS_JOUEUR, apresCoups, finirPartie } from './decouverte';
 
 // #640 (lot N4, règles A3, A6 et A10 de DESIGN.md) : plus aucun changement d'onglet sous le joueur. Les 12 chemins de
 // docs/ux/architecture-pages-2026-10.md (G3) : l'écran s'ouvre par-dessus l'écran courant, l'onglet allumé ne change pas,
@@ -202,8 +201,7 @@ test('7. « Analyser une autre partie » depuis la revue : Jouer reste allumé, 
 
 // #647 (décision F1) : la découverte a quitté Jouer ; elle se lance d'Apprendre (sa maison) et y revient.
 test('8. découverte lancée d’Apprendre : sa fin ramène à Apprendre ; Jouer ne la propose plus', async ({ browser, baseURL }) => {
-  const dernier = SCENARIO.length - 1;
-  const { ctx, page, erreurs } = await telephone(browser, baseURL, { stockage: { 'go.decouverte.v1': JSON.stringify({ etape: dernier, fini: false }) } });
+  const { ctx, page, erreurs } = await telephone(browser, baseURL, { stockage: { 'go.decouverte.v1': apresCoups(COUPS_JOUEUR - 1) } });
   await page.goto('/');
   await page.getByTestId('modes').waitFor();
   await expect(page.getByTestId('mode-decouverte')).toHaveCount(0);
@@ -213,7 +211,7 @@ test('8. découverte lancée d’Apprendre : sa fin ramène à Apprendre ; Jouer
   await page.getByTestId('carte-decouverte').click();
   await expect(page.locator('.decouverte')).toBeVisible();
   await pleinEcran(page);
-  await faireMoment(page, dernier);
+  await finirPartie(page, COUPS_JOUEUR);
   await page.getByTestId('fin-decouverte').getByRole('button', { name: 'Continuer' }).click();
   await expect(page.getByTestId('carte-decouverte')).toBeVisible();
   await allume(page, 'Apprendre');

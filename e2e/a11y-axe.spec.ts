@@ -5,7 +5,7 @@ import { brancher, fauxServeur } from './fauxSupabase';
 import { choisirMode, ouvrirAvecMochi, jouer, ouvrirLancementOrdi, ouvrirPlus, passerJusquAuScore, plateau, toucherCta } from './plateau';
 import { GO_DU_JOUR } from '../src/content/goDuJour.gen';
 import { demarrerParcours, ouvrirRevue, preparerRevue } from './revueFactice';
-import { avancerJusqua, ouvrirDepuisApprendre, surMoment } from './decouverte';
+import { COUPS_JOUEUR, jouerCoups, ouvrirDepuisApprendre } from './decouverte';
 
 // #461 : audit WCAG 2.1 AA outillé. axe-core (règles wcag2a, wcag2aa, wcag21a, wcag21aa) passe sur chaque écran clé
 // des parcours principaux, en sombre puis en clair. Aucune violation tolérée : un écran qui régresse casse la CI.
@@ -468,7 +468,7 @@ test('espacement du texte forcé (1.4.12) : accueil et Profil sans texte coupé'
   expect(await textesCoupes(page), 'Profil').toEqual([]);
 });
 
-test('axe : partie de découverte (#524) : Apprendre, consigne, erreur, frontière, comptage, fin', async ({ page }) => {
+test('axe : partie de découverte (#524) : Apprendre, consigne, aide, capture, frontière, comptage, fin', async ({ page }) => {
   test.setTimeout(180_000);
   await page.goto('/');
   await page.getByRole('navigation').getByRole('button', { name: 'Apprendre' }).click();
@@ -477,15 +477,19 @@ test('axe : partie de découverte (#524) : Apprendre, consigne, erreur, frontiè
   await verifier(page, 'Apprendre, Jouer avec Mochi');
   await ouvrirDepuisApprendre(page);
   await verifier(page, 'Découverte : consigne');
-  await jouer(page, 'A1');
-  await expect(page.locator('.decouverte .verdict-revoir')).toBeVisible();
-  await verifier(page, 'Découverte : erreur');
-  await avancerJusqua(page, 'frontiere');
-  await verifier(page, 'Découverte : frontière ouverte');
-  await avancerJusqua(page, 'compte2');
-  await surMoment(page, 'compte2');
-  await verifier(page, 'Découverte : territoire');
-  await avancerJusqua(page, 'compte6');
+  await page.getByRole('button', { name: 'Un coup de pouce' }).click();
+  await verifier(page, 'Découverte : aide');
+  await jouerCoups(page, 1, 4);
+  await expect(page.locator('.decouverte .verdict-juste')).toBeVisible();
+  await verifier(page, 'Découverte : capture');
+  await jouerCoups(page, 5, 27);
+  await expect(page.locator('.decouverte[data-parole="frontiere"]')).toBeVisible();
+  await verifier(page, 'Découverte : terrain et frontières');
+  await jouerCoups(page, 28, COUPS_JOUEUR);
+  await verifier(page, 'Découverte : tout est fermé');
+  await page.locator('.decouverte .cta').click();
+  await expect(page.locator('.decouverte[data-phase="compte"]')).toBeVisible({ timeout: 30_000 });
+  await verifier(page, 'Découverte : comptage');
   await page.locator('.decouverte .cta').click();
   await expect(page.getByTestId('fin-decouverte')).toBeVisible();
   await verifier(page, 'Découverte : fin');
