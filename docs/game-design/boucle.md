@@ -45,6 +45,16 @@ Règles communes : pas de fausse urgence, pas de perte punitive (la série est p
 
 **Indicateur** : part des 3 premières parties contre Pomme gagnées (`partie_terminee`, `gagnant`), cible entre 50 % et 80 %, puis 2e partie dans la session.
 
+## Décision #758 : Caillou monte par paliers
+
+**Constat** : un joueur simulé qui bat Pomme 47 fois sur 60 perd 20 fois sur 20 contre Caillou, l'adversaire suivant.
+
+**Décision** : jusqu'à la 4e victoire contre lui, Caillou lâche du lest quand il mène, un peu plus tard à chaque victoire. Ensuite, c'est le Caillou de l'échelle. Sa description le dit au joueur.
+
+**Résultat** au banc pour ce joueur : 46, 31, 24 puis 17 victoires sur 60. Mesures et limites : `paliers-caillou.md`.
+
+**Indicateur** : part des 3 premières parties contre Caillou gagnées (`partie_terminee`, `adversaire = caillou`, `gagnant`), cible entre 40 % et 70 %, puis part des joueurs qui le battent dans leur première semaine.
+
 ## Décision #710 : l'introduction des règles se joue comme une boucle de la minute
 
 **Constat** (test iPhone de Florian, 24/10) : la bulle de Mochi gardait sa consigne après le geste (« pose ta pierre au point vert » sans point vert), les libertés étaient demandées avant d'être montrées, aucun mot ne nommait la notion. Le joueur cherchait le bouton au lieu de jouer : la boucle de la minute (geste, réponse, geste) était cassée.

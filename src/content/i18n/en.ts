@@ -147,7 +147,7 @@ export const en = {
   'adv.pomme.phrase': 'She’s learning, just like you.',
   'adv.pomme.description': 'Goes easier when she’s ahead, until your third win.',
   'adv.caillou.phrase': 'He captures anything left lying around.',
-  'adv.caillou.description': 'Captures whenever you let him. Keep your stones safe.',
+  'adv.caillou.description': 'Keep your stones safe. He gets stronger with each of your first 4 wins.',
   'adv.bambou.phrase': 'He bends, but never breaks.',
   'adv.bambou.description': 'Plays solid and keeps his stones connected. Look for his weak points.',
   'adv.renard.phrase': 'He cuts the moment you stretch too thin.',

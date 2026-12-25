@@ -12,6 +12,24 @@ import { groupAt, neighbors, play, type Position } from '../go/rules';
 export const VICTOIRES_POMME_INDULGENTE = 3;
 export const pommeIndulgente = (id: string, victoires = 0) => id === 'pomme' && victoires < VICTOIRES_POMME_INDULGENTE;
 
+/** Réglages du moteur simple propres à une partie (sous-ensemble de `EngineOptions`). */
+export interface Palier { indulgent?: boolean; retenue?: number; playouts?: number; hasard?: number; prisesDAbord?: boolean }
+
+/**
+ * Caillou monte d'un palier à chaque victoire contre lui, puis joue à pleine force (#758). Sans ça, un joueur simulé qui
+ * bat Pomme 3 fois sur 4 ne le bat jamais. Un seul réglage change d'un palier à l'autre : l'avance à partir de laquelle il
+ * lâche du lest, comme Pomme (`retenue`, en points de plus). Mesures : docs/game-design/paliers-caillou.md.
+ */
+export const RETENUES_CAILLOU: readonly number[] = [0, 10, 20, 30];
+
+/** Réglages de l'adversaire selon tes victoires contre lui. Vide : sa force de l'échelle. */
+export function palier(id: string, victoires = 0): Palier {
+  if (id === 'caillou') {
+    return victoires < RETENUES_CAILLOU.length ? { indulgent: true, retenue: RETENUES_CAILLOU[victoires], playouts: 250, hasard: 0.3, prisesDAbord: true } : {};
+  }
+  return pommeIndulgente(id, victoires) ? { indulgent: true } : {};
+}
+
 /**
  * Avance de Pomme (en points, komi compris, moyenne des simulations) à partir de laquelle elle devient douce. Négative :
  * elle se calme un peu avant de passer devant, sinon le débutant perd encore plus d'une partie sur deux de justesse.

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { newPosition, play, type Color, type Position } from '../go/rules';
-import { AVANCE_CASANIERE, AVANCE_DOUCE, coupPaisible, coupsIndulgents, humeur, pommeIndulgente, VICTOIRES_POMME_INDULGENTE } from './indulgence';
+import { AVANCE_CASANIERE, AVANCE_DOUCE, coupPaisible, coupsIndulgents, humeur, palier, pommeIndulgente, RETENUES_CAILLOU, VICTOIRES_POMME_INDULGENTE } from './indulgence';
 import { candidates, chooseMove } from './simple';
 
 const N = 9, at = (x: number, y: number) => y * N + x;
@@ -77,5 +77,26 @@ describe('Pomme indulgente (#744)', () => {
     expect([undefined, 0, 2, 3, 10].map(v => pommeIndulgente('pomme', v))).toEqual([true, true, true, false, false]);
     expect(VICTOIRES_POMME_INDULGENTE).toBe(3);
     expect(pommeIndulgente('caillou', 0)).toBe(false);
+  });
+});
+
+describe('paliers de Caillou (#758)', () => {
+  const joueCaillou = (pos: Position, opts: object, seed: number) => chooseMove(pos, 'caillou', { seed, komi: 6.5, timeMs: 60_000, playouts: 250, ...opts });
+  const graines = Array.from({ length: 30 }, (_, i) => 100 + i);
+  it('se calme de plus en plus tard, une marche par victoire contre lui, puis sa force de l’échelle', () => {
+    expect([undefined, 0, 1, 2, 3].map(v => palier('caillou', v).retenue)).toEqual([0, ...RETENUES_CAILLOU]);
+    expect([...RETENUES_CAILLOU].sort((a, b) => a - b)).toEqual(RETENUES_CAILLOU);
+    expect([4, 50].map(v => palier('caillou', v))).toEqual([{}, {}]);
+  });
+  it('les autres adversaires ne changent pas', () => {
+    expect([palier('pomme', 0), palier('pomme', 3), palier('bambou', 0)]).toEqual([{ indulgent: true }, {}, {}]);
+  });
+  it('nettement devant, il laisse la prise au 1er palier', () => {
+    for (const g of graines) expect(joueCaillou(MENE, palier('caillou', 0), g)).not.toBe(PRISE);
+  });
+  it('tant qu’il ne lâche pas de lest, le hasard ne lui fait jamais oublier une prise', () => {
+    const dur = { ...palier('caillou', 0), retenue: 1000 };
+    for (const g of graines) expect(joueCaillou(MENE, dur, g)).toBe(PRISE);
+    expect(graines.some(g => joueCaillou(MENE, { ...dur, hasard: 1, prisesDAbord: false }, g) !== PRISE)).toBe(true);
   });
 });

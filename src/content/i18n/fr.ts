@@ -103,7 +103,7 @@ export const fr = {
   'adv.pomme.phrase': 'Elle apprend comme toi.',
   'adv.pomme.description': 'Plus douce quand elle mène, jusqu’à ta troisième victoire.',
   'adv.caillou.phrase': 'Il capture tout ce qui traîne.',
-  'adv.caillou.description': 'Capture dès que tu le laisses faire. Protège bien tes pierres.',
+  'adv.caillou.description': 'Protège tes pierres. Il se renforce à chacune de tes 4 premières victoires.',
   'adv.bambou.phrase': 'Il plie, mais ne rompt jamais.',
   'adv.bambou.description': 'Joue solide et relie ses pierres. Cherche ses points faibles.',
   'adv.renard.phrase': "Il coupe dès que tu t’étires trop.",
