@@ -139,19 +139,16 @@ test('4. fin de partie : un territoire à 0 est expliqué par Mochi, pas « perd
   await capturer(page, 'fin-territoire');
 });
 
-test('5. limite de l’essai : ce qui reste ouvert sans compte est dit, et c’est vrai', async ({ browser, baseURL }) => {
+test('5. sans compte : la 4e partie démarre (#755), et la leçon 1 reste libre', async ({ browser, baseURL }) => {
   const serveur = fauxServeur();
   const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, locale: 'fr-FR', baseURL,
     storageState: { cookies: [], origins: [{ origin: baseURL!, localStorage: [{ name: 'go.consentement.v1', value: 'refuse' }, { name: 'go.connait-go.v1', value: '"sait"' }] }] } });
   const page = await brancher(ctx, serveur, { 'go.essai.v1': JSON.stringify({ terminees: 3, suivi: true }), 'go.parties.v1': JSON.stringify({ n: 3, ordi: 3, dernier: 'pomme' }) });
   await page.goto('/');
   await choisirMode(page, 'ordi');
-  const ecran = page.getByTestId('creer-compte');
-  await expect(ecran).toHaveAttribute('data-raison', 'parties');
-  await expect(ecran.getByText(/Sans compte, les leçons 1 à 3 et le Go du jour restent ouverts\./)).toBeVisible();
-  await capturer(page, 'limite-essai');
-  // « Plus tard » : la leçon 1 s'ouvre bien sans compte.
-  await page.getByRole('button', { name: 'Plus tard' }).click();
+  await expect(plateau(page)).toBeVisible();
+  await expect(page.getByTestId('creer-compte')).toHaveCount(0);
+  await page.goto('/');
   await page.getByRole('navigation').getByRole('button', { name: /^Apprendre/ }).click();
   await page.getByRole('button', { name: 'Commencer' }).click();
   await expect(page.locator('.lecteur-plateau')).toBeVisible();

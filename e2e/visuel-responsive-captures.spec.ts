@@ -104,10 +104,10 @@ for (const t of TAILLES) {
     const a = await appareil(browser, baseURL, serveur0, t, {});
     await etape(a.page, t, 'jouer-nouveau', async () => { await a.page.goto('/'); await expect(a.page.locator('.cta')).toBeVisible(); await cap(a.page, t, '01-jouer-nouveau', clair); });
     await a.ctx.close();
-    const c = await appareil(browser, baseURL, serveur0, t, { ...HABITUE, 'go.essai.v1': JSON.stringify({ terminees: 3, suivi: true }) });
+    const c = await appareil(browser, baseURL, serveur0, t, HABITUE);
     await etape(c.page, t, 'creer-compte', async () => {
       await c.page.goto('/');
-      await c.page.locator('.cta').first().click();
+      await choisirMode(c.page, 'en_ligne');
       await expect(c.page.getByTestId('creer-compte')).toBeVisible();
       await cap(c.page, t, '30-creer-compte', clair);
     });

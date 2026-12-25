@@ -659,10 +659,10 @@ export function Game({ size, komi, confirmTouch, onExit, opponent: ai, intro, on
   useEffect(() => {
     if (phase !== 'end') { xpEnAttente.current = null; setSerieAllumee(null); return; }
     if (!recitFini) {
-      xpEnAttente.current = sourceXpPartie({ coups: history.length - 1, contreOrdi: !!ai, gagne: (resigned ? 3 - resigned : sc.winner) === 1, reprise: reprise.current });
+      xpEnAttente.current = sourceXpPartie({ coups: history.length - 1, contreOrdi: !!ai, gagne: (resigned ? 3 - resigned : sc.winner) === 1, reprise: reprise.current, abandon: ai ? resigned === 1 : !!resigned });
       return;
     }
-    const s = xpEnAttente.current ?? sourceXpPartie({ coups: history.length - 1, contreOrdi: !!ai, gagne: (resigned ? 3 - resigned : sc.winner) === 1, reprise: reprise.current });
+    const s = xpEnAttente.current ?? sourceXpPartie({ coups: history.length - 1, contreOrdi: !!ai, gagne: (resigned ? 3 - resigned : sc.winner) === 1, reprise: reprise.current, abandon: ai ? resigned === 1 : !!resigned });
     xpEnAttente.current = null;
     if (s) {
       const avant = readLocal<Serie | null>(SERIE_KEY, null);

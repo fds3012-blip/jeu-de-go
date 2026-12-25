@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url';
 import { COUPS_JOUEUR, aToi, jouerCoups } from './decouverte';
 import { brancher, fauxServeur } from './fauxSupabase';
 import { mesurer, type Mesure } from './mesures';
-import { abandonner, attendrePierre, jouer, jouerSuite, lancerADeux, passer, passerJusquAuScore, plateau, toucher, toucherCta } from './plateau';
+import { choisirMode, abandonner, attendrePierre, jouer, jouerSuite, lancerADeux, passer, passerJusquAuScore, plateau, toucher, toucherCta } from './plateau';
 import { ouvrirRevue, preparerRevue } from './revueFactice';
 import { gagnerLaMiniPartie } from './mini';
 
@@ -312,7 +312,7 @@ for (const cfg of CONFIGS) {
       await b.ctx.close();
     });
 
-    // 7. 3e partie d'essai → « Crée ton compte » ; mentions légales ; « Ton avis compte » ; hors ligne ; partage.
+    // 7. 3e partie sans compte, puis « En ligne » → « Crée ton compte » ; mentions légales ; « Ton avis compte » ; hors ligne ; partage.
     await etape('07-compte-et-aide', mesures, cfg, null as unknown as Page, async () => {
       const ctx = await browser.newContext({ ...REPONDU(baseURL!, cfg), reducedMotion: 'reduce', colorScheme: 'dark' });
       const page = await brancher(ctx, fauxServeur(), { 'go.essai.v1': JSON.stringify({ terminees: 2 }), 'go.premiere-pierre.v1': 'true' });
@@ -324,7 +324,8 @@ for (const cfg of CONFIGS) {
       await abandonner(page);
       await expect(page.locator('.cta')).toBeVisible();
       await capturer(page, cfg, '07b-abandon-3e-partie', mesures);
-      await toucherCta(page);
+      await page.goto('/');
+      await choisirMode(page, 'en_ligne');
       await expect(page.getByTestId('creer-compte')).toBeVisible();
       await capturer(page, cfg, '07c-creer-compte', mesures);
       await capturer(page, cfg, '07d-creer-compte-page', mesures, { pleine: true });

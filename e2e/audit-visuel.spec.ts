@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { brancher, CODE, fauxServeur, JETON } from './fauxSupabase';
 import { mesurer, type Mesure } from './mesures';
-import { jouer, plateau, toucherCta } from './plateau';
+import { choisirMode, jouer, plateau, toucherCta } from './plateau';
 
 // Audit visuel et d'usage du 2 octobre 2026 (docs/qa/audit-visuel-2026-10-02.md) : chaque écran de l'app, en 390 × 844
 // et 320 × 568, clair et sombre, français et anglais. Pour chaque écran : une capture par thème dans
@@ -295,14 +295,14 @@ for (const cfg of CONFIGS) {
     test.setTimeout(600_000);
     const serveur = fauxServeur();
     const ctxA = await browser.newContext(options(baseURL, true));
-    const a = await brancher(ctxA, serveur, { 'go.essai.v1': JSON.stringify({ terminees: 3 }) });
+    const a = await brancher(ctxA, serveur);
     a.on('pageerror', e => erreursJs.push(`[compte] ${e.message}`));
     const capA = (ecran: string, o?: { pleine?: boolean }) => capturer(a, cfg, ecran, mesures, o);
     const E = (nom: string, f: () => Promise<void>) => etape(nom, mesures, cfg, a, f);
 
     await E('22-creer-compte', async () => {
       await a.goto('/');
-      await a.locator('.cta').click();
+      await choisirMode(a, 'en_ligne');
       await expect(a.getByTestId('creer-compte')).toBeVisible();
       await capA('22-creer-compte');
       await capA('22b-creer-compte-page', { pleine: true });

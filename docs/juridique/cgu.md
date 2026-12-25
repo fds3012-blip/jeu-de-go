@@ -30,7 +30,7 @@ Elles fixent les règles pour utiliser le jeu (site et applications). En utilisa
 
 - Apprendre et jouer au go : leçons, problèmes, révision du jour, Go du jour, course aux problèmes, parties contre l'ordinateur, revue et import de tes parties (fichiers SGF), parties en ligne et défis par lien (quand leurs écrans seront ouverts), badges, XP et séries de jours.
 - L'ordinateur (IA KataGo) calcule sur ton appareil. Sa force et ses conseils sont donnés à titre indicatif.
-- **Essai sans compte** (#343) : tu peux découvrir le jeu sans t'inscrire (quelques parties contre l'ordinateur, les premières leçons, le Go du jour). Pour le reste, il faut un compte gratuit.
+- **Essai sans compte** (#343) : tu peux découvrir le jeu sans t'inscrire (toutes les parties contre l'ordinateur, les premières leçons, le Go du jour). Pour le reste, il faut un compte gratuit.
 - Le jeu est **gratuit**. Une offre Premium pourra s'y ajouter ; elle aura ses propres conditions, et ce qui est gratuit aujourd'hui sera signalé clairement si cela change.
 - Tu peux utiliser le jeu dans ton navigateur ou **l'installer** sur ton écran d'accueil. Le jeu peut te le proposer une fois ; tu es libre de refuser.
 - Le jeu est fourni tel quel. Nous faisons de notre mieux pour qu'il marche, sans garantir qu'il soit toujours disponible ou sans erreur. Nous pouvons le faire évoluer, le suspendre pour maintenance ou arrêter une fonction.

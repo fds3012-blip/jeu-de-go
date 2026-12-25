@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { brancher, fauxServeur } from './fauxSupabase';
-import { attendrePierre, jouer, jouerSuite, message, partieADeux, passer, toucherCta } from './plateau';
+import { choisirMode, attendrePierre, jouer, jouerSuite, message, partieADeux, passer } from './plateau';
 
 // Correctifs de la recette du 02/10 au soir (docs/qa/recette-2026-10-02-soir.md), un test par défaut corrigé.
 
@@ -50,9 +50,9 @@ for (const [langue, nom] of [['fr', /^Entraîne-toi\s:\s3 problèmes/], ['en', /
 test('R-S5 : « Tu as moins de 15 ans ? » s’aligne sur le texte de la case d’âge', async ({ browser, baseURL }) => {
   const ctx = await browser.newContext({ viewport: { width: 320, height: 568 }, isMobile: true, hasTouch: true, locale: 'fr-FR', baseURL,
     storageState: { cookies: [], origins: [{ origin: baseURL!, localStorage: [{ name: 'go.consentement.v1', value: 'refuse' }, { name: 'go.connait-go.v1', value: '"sait"' }] }] } });
-  const page = await brancher(ctx, fauxServeur(), { 'go.essai.v1': JSON.stringify({ terminees: 3 }) });
+  const page = await brancher(ctx, fauxServeur());
   await page.goto('/');
-  await toucherCta(page);
+  await choisirMode(page, 'en_ligne');
   await expect(page.getByTestId('creer-compte')).toBeVisible();
   const texteCase = await largeurTexte(page, '.case-age-ligne label');
   const texteLien = await largeurTexte(page, '.case-age-moins15');

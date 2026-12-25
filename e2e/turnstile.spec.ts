@@ -1,5 +1,5 @@
 import { expect, test, type Browser, type Page, type Request } from '@playwright/test';
-import { toucherCta } from './plateau';
+import { choisirMode } from './plateau';
 import { brancher, CODE, fauxServeur, type FauxServeur } from './fauxSupabase';
 
 // Issue #531 : captcha Turnstile devant l'envoi du code. Sans clé (VITE_TURNSTILE_SITE_KEY absente) : aucun script de
@@ -23,7 +23,7 @@ async function ecranCompte(browser: Browser, baseURL: string | undefined, serveu
     viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, locale: 'fr-FR', baseURL, colorScheme: 'dark',
     storageState: { cookies: [], origins: [{ origin: baseURL!, localStorage: [{ name: 'go.consentement.v1', value: 'refuse' }, { name: 'go.connait-go.v1', value: '"sait"' }] }] },
   });
-  const page = await brancher(ctx, serveur, { 'go.essai.v1': JSON.stringify({ terminees: 3 }), ...(cle ? { 'e2e.turnstile': cle } : {}) });
+  const page = await brancher(ctx, serveur, cle ? { 'e2e.turnstile': cle } : {});
   const scripts: string[] = [];
   await page.route('https://challenges.cloudflare.com/**', route => {
     scripts.push(route.request().url());
@@ -36,7 +36,7 @@ async function ecranCompte(browser: Browser, baseURL: string | undefined, serveu
   // Horloge simulée installée avant l'ouverture : installée après, le minuteur déjà armé du compte à rebours resterait réel.
   if (horloge) await page.clock.install();
   await page.goto('/');
-  await toucherCta(page);
+  await choisirMode(page, 'en_ligne');
   await expect(page.getByRole('heading', { name: 'Crée ton compte' })).toBeVisible();
   return { page, scripts, violations, otp };
 }

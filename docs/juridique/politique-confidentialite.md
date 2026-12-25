@@ -36,7 +36,7 @@ Délégué à la protection des données : **[À COMPLÉTER PAR FLORIAN : nom et
 
 ## 2. En bref
 
-- Tu peux **essayer le jeu sans compte** : quelques parties contre l'ordinateur, les premières leçons et le Go du jour. Tes réglages et ta progression restent alors **sur ton appareil**. Nous n'y avons pas accès. (#343)
+- Tu peux **essayer le jeu sans compte** : toutes les parties contre l'ordinateur, les premières leçons et le Go du jour. Tes réglages et ta progression restent alors **sur ton appareil**. Nous n'y avons pas accès. (#343)
 - Pour aller plus loin (jeu en ligne, défi par lien, progression gardée), il faut un **compte** : ton e-mail et un **pseudo**, visible par les autres joueurs. Tu dois avoir **15 ans ou plus**, ou l'accord d'un parent. (#343)
 - L'IA (KataGo) calcule **sur ton appareil** : tes parties contre l'ordinateur ne sont pas envoyées.
 - **Compter une photo** (#655) : la photo de ton goban est lue **sur ton appareil**. Elle n'est **ni envoyée, ni gardée** : elle est oubliée dès que tu quittes l'écran.

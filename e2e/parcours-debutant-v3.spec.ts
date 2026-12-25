@@ -234,17 +234,17 @@ for (const cfg of CONFIGS) {
     await expect(page.locator('.verdict-juste, .verdict').first()).toBeVisible();
     await voir(page, '12-go-du-jour-reussi');
 
-    // 5. Essai : la première partie, finie sur un plateau presque vide, ne compte pas (#251) ; 3 parties menées à leur
-    //    terme (ici abandonnées), puis la 4e demande un compte.
+    // 5. Compteur de parties : la première partie, finie sur un plateau presque vide, ne compte pas (#251) ; 3 parties menées à leur
+    //    terme (ici abandonnées), puis la 4e démarre, toujours sans compte (#755).
     const terminees = () => page.evaluate(() => JSON.parse(localStorage.getItem('go.essai.v1') ?? '{}').terminees);
     expect(await terminees()).toBe(0);
     await page.goto('/');
     for (let i = 0; i < 3; i++) await partieAbandonnee(page);
     expect(await terminees()).toBe(3);
     await choisirMode(page, 'ordi');
-    await expect(page.getByTestId('creer-compte')).toHaveAttribute('data-raison', 'parties');
-    await expect(page.getByRole('navigation')).toHaveCount(0);
-    await voir(page, '13-compte-4e-partie');
+    await expect(plateau(page)).toBeVisible();
+    await expect(page.getByTestId('creer-compte')).toHaveCount(0);
+    await voir(page, '13-4e-partie-sans-compte');
 
     // 6. Leçons 2 et 3 faites (posées sur l'appareil) : la leçon 4 demande un compte, qu'on crée ici.
     await page.evaluate(() => localStorage.setItem('go.lecons.v1', JSON.stringify({ ...JSON.parse(localStorage.getItem('go.lecons.v1') ?? '{}'), l1: 99, l2: 99, l3: 99 })));
