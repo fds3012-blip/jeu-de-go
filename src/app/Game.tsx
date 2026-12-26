@@ -6,7 +6,7 @@ import { playAtari, playCapture, playDefeat, playIllegal, playStone, playSuccess
 import { hapticAtari, hapticDefeat, hapticIllegal, hapticStone, hapticSuccess, hapticVictory } from '../ui/haptics';
 import { handicapDe, score, type Rules } from '../go/score';
 import { toLabel } from '../go/coords';
-import { analyseConseil, bestMove, bestMoveExplique, estimateLead, estimateTerritoire, forceInitiale, niveauGuide, PERIODE_GUIDEE, proposeComptage, reglerForce, moteurDeLaPartie, type Opponent } from '../engine';
+import { analyseConseil, bestMove, bestMoveExplique, estimateTerritoire, forceInitiale, niveauGuide, PERIODE_GUIDEE, proposeComptage, reglerForce, moteurDeLaPartie, type Opponent } from '../engine';
 import { EVENTS, secondsSinceOpen, track, trackOnce } from '../data/analytics';
 import { compterEtape } from '../data/compteurs';
 import { gagnerXp, sourceXpPartie, type SourceXp } from './xp';
@@ -24,7 +24,7 @@ import { usePreparationIA } from './progressionKataGo';
 import { usePreferences, useStored } from './settings';
 import { carteTerritoire, conseilPasser, passerEnEvidence, coupsJoues, descriptionIndices, descriptionQuiMene, DUREE_QUI_MENE, indicesRestants, INDICES_PAR_PARTIE, libelleAvantage, libelleCoup, messageAtari, messageIndice, metEnAtari, nouveauxAtari, partNoir, phraseQuiMene, QUI_MENE_PAR_PARTIE, quiMeneDisponible, quiMeneRestants } from './partie';
 import { messageComptage, modeComptage } from './partie';
-import { avanceBarre, avertirAvantPasse, frontieresAuPasse, frontieresVisibles, passerDiscret, type AlerteFrontieres } from './partie';
+import { avanceBarre, avertirAvantPasse, frontieresAuPasse, frontieresVisibles, passerDiscret, toutEntoure, type AlerteFrontieres } from './partie';
 import '../ui/comptage.css';
 import '../ui/paysage.css';
 import { BoutonAide } from '../ui/BoutonAide';
@@ -326,7 +326,7 @@ export function Game({ size, komi, confirmTouch, onExit, opponent: ai, intro, on
       if (m === -1) {
         repliquer('passe');
         if (pos.lastMove === -1) enterScore(r, tr('partie.ordiPasseAussi', { nom: ai.nom }));
-        else { const c = conseilPasser(ai.nom, aide, true, r.board); if (c) setConseilPasserA(history.length + 1); setMsg(c ?? tr('partie.ordiPasse', { nom: ai.nom })); }
+        else { const c = conseilPasser(ai.nom, aide); if (c) setConseilPasserA(history.length + 1); setMsg(c ?? tr('partie.ordiPasse', { nom: ai.nom })); }
       } else {
         const cap = r.captures[2] - pos.captures[2];
         playStone(m, size, true);
@@ -342,12 +342,10 @@ export function Game({ size, komi, confirmTouch, onExit, opponent: ai, intro, on
         }
         // Pomme joue après ta passe (#185) : Mochi dit pourquoi, en une phrase (#187).
         const continue_ = pos.lastMove === -1 && raison ? messageContinue(ai.nom, raison) : null;
-        const c = cap || alerte || continue_ ? null : conseilPasser(ai.nom, aide, false, r.board);
-        if (c) setConseilPasserA(history.length + 1);
         const ouvertesVues = frontieresVisibles(frontieres, history.length + 1, r.board, size, true);
         const rappel = ` ${tr(ouvertesVues ? 'partie.frontieres' : 'partie.aToi')}`;
         // Coach (#470) : seulement quand Mochi n'a rien d'autre à dire (pas de prise, d'alerte, de passe ni de frontières).
-        const parleCoach = coachRef.current && !cap && !alerte && !continue_ && !c && !ouvertesVues;
+        const parleCoach = coachRef.current && !cap && !alerte && !continue_ && !ouvertesVues;
         const moment = parleCoach && history.length >= 2
           ? choisirMoment({ avantToi: history[history.length - 2], apresToi: pos, apresIa: r, moi: 1, len: history.length + 1, debut: accommodant }, coachEtat.current) : null;
         if (moment) {
@@ -358,7 +356,7 @@ export function Game({ size, komi, confirmTouch, onExit, opponent: ai, intro, on
           track(EVENTS.coachBulle, proprietesBulle(moment, { numero: moment.type === 'prise-possible' ? coachEtat.current.prises : coachEtat.current.bulles, coup: history.length, taille: size, adversaire: ai.id }));
           return;
         }
-        setMsg(cap ? tr('partie.ordiCapture', { nom: ai.nom, n: cap, point: toLabel(m, size) }) : alerte ?? continue_ ?? c ?? `${tr('partie.ordiJoue', { nom: ai.nom, point: toLabel(m, size) })}${rappel}`);
+        setMsg(cap ? tr('partie.ordiCapture', { nom: ai.nom, n: cap, point: toLabel(m, size) }) : alerte ?? continue_ ?? `${tr('partie.ordiJoue', { nom: ai.nom, point: toLabel(m, size) })}${rappel}`);
       }
     });
     return () => { jeton.current++; setThinking(false); };
@@ -368,8 +366,14 @@ export function Game({ size, komi, confirmTouch, onExit, opponent: ai, intro, on
   useEffect(() => {
     if (!ai || phase !== 'play') return;
     let alive = true;
-    estimateLead(pos, komiMoteur, { kataGo: pos.toPlay === 1, rules: regles }).then(e => {
+    estimateTerritoire(pos, komiMoteur, { kataGo: pos.toPlay === 1, rules: regles }).then(e => {
       if (!alive) return;
+      // Tout est entouré : « Passer » s'allume et Mochi le dit, à la place de « À toi. » seulement (une prise ou un atari passe avant).
+      if (e && aide && pos.toPlay === 1 && pos.lastMove !== null && pos.lastMove >= 0 && toutEntoure(pos, e.own)) {
+        const joue = tr('partie.ordiJoue', { nom: ai.nom, point: toLabel(pos.lastMove, size) });
+        setConseilPasserA(history.length);
+        setMsg(m => (m === `${joue} ${tr('partie.aToi')}` ? `${joue} ${tr('partie.passer.fini')}` : m));
+      }
       if (e) setEstimation({ pos, lead: e.lead });
       else setEstimationKo(true);
       // Partie guidée : tous les 10 coups, l'écart estimé règle la force de Mochi (Blanc : son avance est -lead).
@@ -466,7 +470,9 @@ export function Game({ size, komi, confirmTouch, onExit, opponent: ai, intro, on
   function pass() {
     if (!myTurn) return;
     setDemandeQuitter(false);
-    const avertir = avertiPasse !== history.length && avertirAvantPasse({ contreOrdi: !!ai, aide, premieresParties: accommodant, adversairePasse: pos.lastMove === -1, board: pos.board, size });
+    // Mochi vient de conseiller de passer : ni avertissement ni frontières à fermer, il se contredirait.
+    const conseille = conseilPasserA === history.length;
+    const avertir = !conseille && avertiPasse !== history.length && avertirAvantPasse({ contreOrdi: !!ai, aide, premieresParties: accommodant, adversairePasse: pos.lastMove === -1, board: pos.board, size });
     if (avertir) {
       setAvertiPasse(history.length);
       const ouverts = frontieresAuPasse(true, pos.board, size);
@@ -478,7 +484,7 @@ export function Game({ size, komi, confirmTouch, onExit, opponent: ai, intro, on
     const r = play(pos, -1) as Position;
     aRepondre.current = { capture: false, forcee: false }; setFete(null);
     setHistory([...history, r]);
-    const ouverts = pos.lastMove === -1 ? [] : frontieresAuPasse(aide, pos.board, size);
+    const ouverts = conseille || pos.lastMove === -1 ? [] : frontieresAuPasse(aide, pos.board, size);
     if (pos.lastMove === -1) enterScore(r, tr('partie.deuxPasses'));
     else if (ouverts.length) { setFrontieres({ len: history.length + 1, points: ouverts }); setMsg(tr('partie.frontieres')); if (ai) repliquer('passeJoueur'); }
     else if (ai) { repliquer('passeJoueur'); setMsg(tr('partie.tuPasses', { nom: ai.nom })); }

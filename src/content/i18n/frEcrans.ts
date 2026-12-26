@@ -1160,7 +1160,7 @@ export const frEcrans = {
   'placement.intro': 'Trois problèmes pour trouver ton niveau. Un seul essai chacun, sans indice.',
   'placement.etape': 'Problème {n} sur {total}',
   'placement.passer': 'Passer',
-  'placement.passerAria': 'Passer les 3 problèmes',
+  'placement.passerAria': 'Passer ce problème',
   // #646 : « ‹ », sortie sans rien enregistrer (le placement reste proposé).
   'placement.retour': 'Retour',
   'placement.juste': 'Bien vu !',
@@ -1606,7 +1606,7 @@ export const frEcrans = {
   'partie.atari.explication': "Atari : il ne reste qu’une liberté, la pierre peut être prise au prochain coup.",
   'partie.passer.explication': "Passer, c’est laisser ton tour sans poser de pierre.",
   'partie.passer.ilPasse': '{nom} passe. Plus rien à gagner ? Passe aussi, et on compte.',
-  'partie.passer.plein': 'Plus rien à gagner ? Passe. Si {nom} passe aussi, on compte.',
+  'partie.passer.fini': 'Tout est entouré : passe, et on compte les points.',
   'partie.indice.plusDIndice': "Plus d’indice pour cette partie. À toi de jouer !",
   'partie.indice.regarde': 'Regarde dans le cercle vert : il y a un bon coup.',
   'partie.indice.aucunRestant': "Plus d’indice pour cette partie",

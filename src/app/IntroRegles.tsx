@@ -45,8 +45,10 @@ interface Props {
 }
 
 export function IntroRegles({ version, depuis, confirmTouch, onDecouverte, contre, onQuitter }: Props) {
-  // Écran de la pose : « touche, puis touche encore » seulement si « Confirmer au doigt » est actif (#710).
-  const lecon = useMemo(() => leconIntro(version, confirmTouch), [version, confirmTouch]);
+  // Écran de la pose : « touche, puis touche encore » seulement si « Confirmer au doigt » est actif (#710), et au doigt : à la
+  // souris, un clic suffit.
+  const deuxTouches = confirmTouch && matchMedia('(pointer: coarse)').matches;
+  const lecon = useMemo(() => leconIntro(version, deuxTouches), [version, deuxTouches]);
   const mots = useMemo(() => motsIntro(version), [version]);
   // Comme une leçon (#236) : toute l'introduction, mini-partie et fin comprises, est un exercice. L'XP de la victoire se lit sur
   // l'écran de fin (et non en pastille entre deux écrans) ; la fête d'un niveau franchi attend qu'on la quitte.

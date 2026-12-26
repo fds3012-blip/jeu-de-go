@@ -42,7 +42,7 @@ describe('français identique aux textes d’origine', () => {
     expect(libelleAvantage(0.1)).toBe('À égalité');
     expect(libelleCoup(9, -1, 9)).toBe('9. passe');
     expect(messageAtari(true)).toBe(`${ALERTE_ATARI} ${EXPLICATION_ATARI}`);
-    expect(messagePasser('Pomme', true)).toBe(`Pomme passe. Plus rien à gagner ? Passe aussi, et on compte. ${EXPLICATION_PASSER}`);
+    expect(messagePasser('Pomme')).toBe(`Pomme passe. Plus rien à gagner ? Passe aussi, et on compte. ${EXPLICATION_PASSER}`);
     expect(messageIndice(0)).toBe(`Regarde dans le cercle vert : il y a un bon coup. ${PLUS_D_INDICE}`);
     expect([0, 1, 2].map(descriptionIndices)).toEqual(["Plus d’indice pour cette partie", '1 indice restant', '2 indices restants']);
     expect([0, 1, 3].map(descriptionQuiMene)).toEqual(['Plus disponible pour cette partie', 'Encore 1 fois dans cette partie', 'Encore 3 fois dans cette partie']);

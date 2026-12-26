@@ -205,6 +205,7 @@ test.describe('au-dessus du bandeau de consentement', () => {
           expect(q.n, `${nomTheme(theme)} ${adresse}`).toBe(4);
           expect(q.bandeau - q.bas, `${nomTheme(theme)} ${adresse} question ${JSON.stringify(q)}`).toBeGreaterThanOrEqual(0);
           await page.locator('.question-go [data-reponse="sait"]').click();
+          await page.locator('.placement .placement-tete button').first().click();
           await expect(page.locator('.accueil[data-epure]')).toBeVisible();
           await accord.evaluate(el => Promise.all(el.getAnimations({ subtree: true }).map(a => a.finished)));
           const m = await page.evaluate(() => ({

@@ -6,7 +6,7 @@
 //   de découverte avec Mochi en 9 × 9 (src/app/IntroRegles.tsx) ;
 // - « Un peu » → le rappel express (les mêmes écrans, chacun passable d'un toucher « Je sais »), puis le choix entre la
 //   partie de découverte et une partie contre Pomme ;
-// - « Je sais jouer » → le parcours d'avant : l'accueil épuré, son bouton et « Je sais déjà jouer » (placement).
+// - « Je sais jouer » → les 3 problèmes de placement, puis un adversaire à sa mesure ; « ‹ » ramène à l'accueil épuré.
 // « Plus tard » (et rien d'autre) referme la question pour cette session : elle revient à la prochaine ouverture, tant
 // qu'aucune pierre n'est posée. Rien n'est écrit sur l'appareil pour « Plus tard ».
 //
@@ -38,11 +38,11 @@ export function doitDemander(o: { epure: boolean; reponse: ReponseGo | null; plu
   return o.epure && o.reponse === null && !o.plusTard;
 }
 
-/** Où mène une réponse : l'introduction (trois gestes ou express), ou l'accueil épuré tel qu'avant. */
-export function suiteDe(r: ReponseGo): { ecran: 'intro'; version: VersionIntro } | { ecran: 'accueil' } {
+/** Où mène une réponse : l'introduction (trois gestes ou express), ou le placement. */
+export function suiteDe(r: ReponseGo): { ecran: 'intro'; version: VersionIntro } | { ecran: 'placement' } {
   if (r === 'jamais') return { ecran: 'intro', version: 'gestes' };
   if (r === 'un_peu') return { ecran: 'intro', version: 'express' };
-  return { ecran: 'accueil' };
+  return { ecran: 'placement' };
 }
 
 /** D'où la partie de découverte (#524) est ouverte : le chemin (Apprendre, modes de l'accueil) ou la fin de l'introduction. */

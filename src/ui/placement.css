@@ -11,7 +11,7 @@
 .placement-passer { flex: none; color: var(--muted); margin-right: -12px; }
 
 /* Repères d'étape : trois traits, ceux déjà joués pleins (jade). */
-.placement-etape { display: flex; align-items: center; gap: 8px; }
+.lecteur-nom .placement-etape { display: flex; align-items: center; gap: 8px; }
 .placement-reperes { display: inline-flex; gap: 3px; }
 .placement-reperes i { display: block; width: 14px; height: 4px; border-radius: 2px; background: color-mix(in srgb, var(--text) 22%, transparent); }
 .placement-reperes i.fait { background: var(--accent-trait); }

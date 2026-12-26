@@ -266,7 +266,7 @@ test('#646 : leçon, problème et placement en plein écran, une seule sortie ve
   await nav.getByRole('button', { name: 'Jouer' }).click();
   await page.getByRole('button', { name: 'Je sais déjà jouer' }).click();
   await expect(nav).toHaveCount(0);
-  await expect(page.getByRole('button', { name: 'Passer les 3 problèmes' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Passer ce problème' })).toBeVisible();
   await page.getByRole('button', { name: 'Retour', exact: true }).click();
   await expect(page.getByRole('button', { name: 'Je sais déjà jouer' })).toBeVisible();
   await expect(nav).toBeVisible();

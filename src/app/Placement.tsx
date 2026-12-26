@@ -1,5 +1,5 @@
 // « Je sais déjà jouer » (issue #283) : trois problèmes de placement, puis le niveau de départ en kyu.
-// Un seul essai par problème, sans indice ni XP : c'est une mesure, pas un exercice noté. On peut passer à tout moment.
+// Un seul essai par problème, sans indice ni XP : c'est une mesure, pas un exercice noté. « Passer » saute un seul problème (compté raté) ; « ‹ » sort sans rien garder.
 // Logique (choix adaptatif, cote, kyu, adversaire) : placement.ts.
 import { useMemo, useRef, useState } from 'react';
 import type { Puzzle } from '../data/puzzles';
@@ -31,10 +31,8 @@ interface Props {
   chapitre: (kyu: number | null) => string;
   /** Les 3 problèmes sont joués : le résultat est à garder (appelé une fois). */
   onTermine: (fin: Fin) => void;
-  /** Passé avant la fin ; `etape` : problèmes déjà joués. */
-  onPasser: (etape: number) => void;
-  /** #646 (A11) : « ‹ », la sortie qui n'enregistre rien (« plus tard ») ; le placement reste proposé. */
-  onQuitter: () => void;
+  /** #646 (A11) : « ‹ », la sortie qui n'enregistre rien (« plus tard ») ; le placement reste proposé. `etape` : problèmes déjà joués, absente une fois le niveau trouvé. */
+  onQuitter: (etape?: number) => void;
   onJouer: (id: Opponent['id']) => void;
   onLecons: (kyu: number | null) => void;
 }
@@ -45,7 +43,7 @@ export function Placement(p: Props) {
   const problemes = p.problemes ?? PROBLEMES_LOCAUX;
   const pz = useMemo(() => (essais.length < NB_PROBLEMES ? choisirPlacement(problemes, essais) : undefined), [problemes, essais]);
 
-  if (fin) return <Resultat fin={fin} chapitre={p.chapitre(fin.bilan.kyu)} onJouer={() => p.onJouer(fin.adversaire.id)} onLecons={() => p.onLecons(fin.bilan.kyu)} onQuitter={p.onQuitter} />;
+  if (fin) return <Resultat fin={fin} chapitre={p.chapitre(fin.bilan.kyu)} onJouer={() => p.onJouer(fin.adversaire.id)} onLecons={() => p.onLecons(fin.bilan.kyu)} onQuitter={() => p.onQuitter()} />;
   if (!pz) return null;
 
   const suivant = (e: Essai) => {
@@ -61,12 +59,12 @@ export function Placement(p: Props) {
 
   return (
     <ProblemePlacement key={pz.id} puzzle={pz} rang={essais.length + 1} confirmTouch={p.confirmTouch}
-      dernier={essais.length + 1 === NB_PROBLEMES} onPasser={() => p.onPasser(essais.length)} onQuitter={p.onQuitter} onSuivant={suivant} />
+      dernier={essais.length + 1 === NB_PROBLEMES} onQuitter={() => p.onQuitter(essais.length)} onSuivant={suivant} />
   );
 }
 
-function ProblemePlacement({ puzzle, rang, confirmTouch, dernier, onPasser, onQuitter, onSuivant }: {
-  puzzle: Puzzle; rang: number; confirmTouch: boolean; dernier: boolean; onPasser: () => void; onQuitter: () => void; onSuivant: (e: Essai) => void;
+function ProblemePlacement({ puzzle, rang, confirmTouch, dernier, onQuitter, onSuivant }: {
+  puzzle: Puzzle; rang: number; confirmTouch: boolean; dernier: boolean; onQuitter: () => void; onSuivant: (e: Essai) => void;
 }) {
   const titre = useTitreFocus();
   const start = useMemo(() => startOf(puzzle), [puzzle]);
@@ -104,7 +102,8 @@ function ProblemePlacement({ puzzle, rang, confirmTouch, dernier, onPasser, onQu
           </small>
           <h2 ref={titre} tabIndex={-1}>{puzzle.title}</h2>
         </div>
-        <button type="button" className="lien placement-passer" aria-label={t('placement.passerAria')} onClick={onPasser}>{t('placement.passer')}</button>
+        <button type="button" className="lien placement-passer" aria-label={t('placement.passerAria')}
+          onClick={() => onSuivant({ id: puzzle.id, difficulte: puzzle.difficulty, ok: !!coup?.ok })}>{t('placement.passer')}</button>
       </div>
       <Board lieu="placement" size={puzzle.size} board={board} toPlay={puzzle.toPlay} interactive={!coup} confirmTouch={confirmTouch} onPlay={onPlay} shake={shake}
         marks={{ targets: start.marked, ok: coup?.ok ? coup.p : undefined, last: coup && !coup.ok ? coup.p : undefined }} />

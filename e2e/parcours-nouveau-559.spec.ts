@@ -166,6 +166,7 @@ for (const cfg of CONFIGS) {
       const { ctx, page } = await ouvrir({ ...VIDE(baseURL!, cfg), storageState: { cookies: [], origins: [{ origin: baseURL!, localStorage: [{ name: 'go.consentement.v1', value: 'refuse' }, ...(cfg.langue === 'en' ? [{ name: 'go.langue.v1', value: '"en"' }] : [])] }] } });
       await page.goto('/');
       await page.getByRole('button', { name: T.saisJouer }).click();
+      await page.locator('.placement .placement-tete button').first().click();
       await expect(page.locator('.accueil[data-epure]')).toBeVisible();
       await capturer(page, cfg, '03a-accueil-epure', mesures);
       await page.getByRole('button', { name: T.saisDeja }).click();

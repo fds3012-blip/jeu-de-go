@@ -57,7 +57,7 @@ for (const theme of ['dark', 'light'] as const) {
     for (let i = 1; i <= 3; i++) {
       await expect(page.locator('.placement')).toHaveAttribute('data-rang', String(i));
       await expect(page.getByText(`Problème ${i} sur 3`)).toBeVisible();
-      const passer = page.getByRole('button', { name: 'Passer les 3 problèmes' });
+      const passer = page.getByRole('button', { name: 'Passer ce problème' });
       expect((await passer.boundingBox())!.height).toBeGreaterThanOrEqual(44);
       vus.push(await repondre(page, true));
       await page.locator('.verdict .cta').click();
@@ -126,22 +126,22 @@ test('tout raté : pas de niveau annoncé, la leçon 1 sans message d’échec',
   expect(await page.evaluate(() => JSON.parse(localStorage.getItem('go.placement.v1') ?? 'null'))).toMatchObject({ fait: true, kyu: null });
 });
 
-test('le joueur passe le placement : retour à l’accueil, le lien ne revient pas (320 px)', async ({ page }) => {
+test('« Passer » saute un seul problème, « ‹ » sort sans rien garder (320 px)', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 640 });
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/');
   await page.getByRole('button', { name: 'Je sais déjà jouer' }).click();
-  await repondre(page, true);
-  await page.locator('.verdict .cta').click();
+  await expect(page.locator('.placement')).toHaveAttribute('data-rang', '1');
+  await page.getByRole('button', { name: 'Passer ce problème' }).click();
   await expect(page.locator('.placement')).toHaveAttribute('data-rang', '2');
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
-  await page.getByRole('button', { name: 'Passer les 3 problèmes' }).click();
+  await page.locator('.placement').getByRole('button', { name: 'Retour' }).click();
 
-  // Retour à l'accueil, une seule action principale, plus de lien ; aucun niveau enregistré.
+  // Retour à l'accueil, une seule action principale ; aucun niveau enregistré, le lien reste.
   await expect(page.locator('.accueil')).toBeVisible();
   await expect(page.locator('.cta')).toHaveCount(1);
-  await expect(page.getByRole('button', { name: 'Je sais déjà jouer' })).toHaveCount(0);
-  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('go.placement.v1') ?? 'null'))).toMatchObject({ fait: false, saute: true });
+  await expect(page.getByRole('button', { name: 'Je sais déjà jouer' })).toBeVisible();
+  expect(await page.evaluate(() => localStorage.getItem('go.placement.v1'))).toBeNull();
   // Le Profil propose de le faire plus tard, dans « Ta cote » (#647, F4).
   await page.getByRole('navigation').getByRole('button', { name: 'Profil' }).click();
   await page.getByTestId('ligne-cote').click();

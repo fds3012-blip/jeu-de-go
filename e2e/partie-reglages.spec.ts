@@ -86,7 +86,7 @@ test('reprise : fermer l’onglet en pleine partie, rouvrir, « Reprendre ta par
     localStorage.setItem('go.premiere-pierre.v1', 'true');
   });
   await page.reload();
-  await expect(page.getByTestId('tuile-reprise')).toHaveCount(0);
+  await expect(page.getByTestId('reprise')).toHaveCount(0);
   await toucherCta(page);
   await expect(plateau(page)).toBeVisible();
   const noires: string[] = [];
@@ -98,14 +98,15 @@ test('reprise : fermer l’onglet en pleine partie, rouvrir, « Reprendre ta par
   const blanches = await page.locator('g[data-pierre="blanc"]').evaluateAll(g => g.map(e => e.getAttribute('data-point')).sort());
   await expect.poll(async () => (await lire(page, 'go.partie.encours.v1'))?.coups).toBe(4);
 
-  // L'onglet se ferme ; on rouvre l'app : l'accueil propose la partie, sans prendre la place du bouton principal.
+  // L'onglet se ferme ; on rouvre l'app : la partie en pause est l'action principale ; une nouvelle partie l'effacerait.
   await page.close();
   const p2 = await context.newPage();
   await p2.goto('/');
-  const tuile = p2.getByTestId('tuile-reprise');
+  const tuile = p2.getByTestId('reprise');
   await expect(tuile).toBeVisible();
   await expect(tuile).toHaveAccessibleName('Reprendre ta partie contre Pomme, 9 × 9, 4 coups joués');
-  await expect(p2.locator('.cta')).toHaveAccessibleName(/contre Pomme$/);
+  await expect(p2.locator('.cta')).toHaveCount(1);
+  await expect(p2.getByRole('button', { name: 'Jouer contre Pomme', exact: true })).toHaveClass(/lien/);
   expect((await tuile.boundingBox())!.height).toBeGreaterThanOrEqual(44);
   await tuile.click();
 
@@ -123,7 +124,7 @@ test('reprise : fermer l’onglet en pleine partie, rouvrir, « Reprendre ta par
   await p2.getByRole('button', { name: "Retour à l'accueil" }).click();
   await p2.getByRole('group', { name: 'Quitter la partie ?' }).getByRole('button', { name: 'Quitter' }).click();
   await expect(p2.locator('.cta')).toBeVisible();
-  await expect(p2.getByTestId('tuile-reprise')).toHaveCount(0);
+  await expect(p2.getByTestId('reprise')).toHaveCount(0);
   expect(await lire(p2, 'go.partie.encours.v1')).toBeNull();
 });
 

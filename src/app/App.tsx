@@ -716,7 +716,8 @@ export function App() {
     else {
       setReponseGo(c);
       const suite = suiteDe(c);
-      if (suite.ecran === 'intro') { ouvrirIntro(suite.version, 'accueil'); return; }
+      if (suite.ecran === 'intro') ouvrirIntro(suite.version, 'accueil'); else ouvrirPlacement();
+      return;
     }
     // Retour à l'accueil épuré : le focus va à son action principale (le bouton touché vient de disparaître).
     requestAnimationFrame(() => document.querySelector<HTMLElement>('.accueil .cta')?.focus({ preventScroll: true }));
@@ -1104,13 +1105,7 @@ export function App() {
         setAdversaire(a.id);
         track(EVENTS.placementTermine, { kyu: b.kyu });
       }}
-      onPasser={etape => {
-        // Passé : le lien de l'accueil ne revient plus ; un placement déjà fait reste tel quel.
-        if (!placement) setPlacementBrut({ fait: false, saute: true, date: new Date().toISOString().slice(0, 10) } satisfies ResultatPlacement);
-        track(EVENTS.placementSaute, { etape });
-        setEnPlacement(false); window.scrollTo({ top: 0 });
-      }}
-      onQuitter={() => { setEnPlacement(false); window.scrollTo({ top: 0 }); }}
+      onQuitter={etape => { if (etape !== undefined) track(EVENTS.placementSaute, { etape }); setEnPlacement(false); window.scrollTo({ top: 0 }); }}
       onJouer={id => { setEnPlacement(false); lancer('ordi', id); }}
       onLecons={ouvrirLeconsConseillees} />;
   } else if (tab === 'apprendre' && leconEssai) {

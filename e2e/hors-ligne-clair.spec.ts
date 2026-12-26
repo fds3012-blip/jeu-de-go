@@ -133,7 +133,7 @@ test('#528 hors ligne : une partie interrompue contre Pomme se reprend où elle 
 
   await context.setOffline(true);
   await page.goto('/');
-  const tuile = page.getByTestId('tuile-reprise');
+  const tuile = page.getByTestId('reprise');
   await expect(tuile).toBeVisible();
   await tuile.click();
   await expect(plateau(page)).toBeVisible();
