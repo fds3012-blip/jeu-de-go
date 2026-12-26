@@ -55,7 +55,7 @@ const T = {
   passer: /^(Passer|Pass)$/, passeGroupe: /^(Passer maintenant\s?\?|Pass now\?)$/, valider: /^(Valider le score|Confirm score)$/,
   revoir: /^(Revoir la partie|Review the game)$/, terminer: /^(Terminer la leçon|Finish the lesson)$/, pratique: /^(Entraîne-toi|Practice)/,
   reprendre: /^(Reprendre la leçon|Resume the lesson)/, tous: /^(Tous les problèmes|All puzzles)$/, probleme: /^(Problème|Puzzle) \d+/,
-  cestParti: /^(C’est parti|Start)$/, saisJouer: /^(Je sais déjà jouer|I already know how to play)$/, passerPlacement: /^(Passer les 3 problèmes|Skip the 3 puzzles)$/,
+  cestParti: /^(C’est parti|Start)$/, saisJouer: /^(Je sais déjà jouer|I already know how to play)$/,
   reglages: /^(Réglages|Settings)/, compte: /^(Mon compte|My account)/, conditions: /^(Conditions et confidentialité|Terms and privacy)$/,
   importer: /^(Analyser une partie|Analyze a game)/, parties: /^(Mes parties|My games)/, lire: /^(Lire la partie|Read the game)$/, retour: /^(Retour|Back)$/,
   defier: /^(Défier un ami|Challenge a friend)/, envoyerLien: /^(Envoyer un lien|Send a link)$/, recevoirCode: /^(Recevoir mon code|Get my code)$/,

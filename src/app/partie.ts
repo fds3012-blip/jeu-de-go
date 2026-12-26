@@ -1,6 +1,7 @@
 // Logique pure de l'écran de partie : barre d'avantage, liste des coups, détection d'atari.
 import { groupAt, neighbors, type Color, type Position } from '../go/rules';
 import { toLabel } from '../go/coords';
+import { mortesSelonPropriete } from '../go/estimation';
 import { frontieresOuvertes, partieAvancee } from '../go/frontieres';
 import { nombre, t } from '../content/i18n/secondaires';
 
@@ -79,39 +80,43 @@ export function messageAtari(premiereFois: boolean): string {
   return premiereFois ? `${t('partie.atari.alerte')} ${t('partie.atari.explication')}` : t('partie.atari.alerte');
 }
 
-// Comment finir la partie (#120) : quand le plateau est presque plein, ou dès que l'ordi passe,
-// Mochi explique une seule fois qu'on passe, et que deux passes lancent le comptage.
+// Comment finir la partie (#120) : dès que l'ordi passe, Mochi explique une seule fois qu'on passe, et que deux passes
+// lancent le comptage. Et à chaque tour où tout est entouré (`toutEntoure`), il conseille de passer.
 
 /** Vrai une fois que Mochi a expliqué le mot « passer » (comme l'atari, on ne l'explique qu'une fois). */
 export const PASSER_KEY = 'go.passer-explique.v1';
-/** Part du plateau occupée à partir de laquelle on le dit « presque plein ». */
-export const SEUIL_PRESQUE_PLEIN = 0.6;
 export const EXPLICATION_PASSER = "Passer, c’est laisser ton tour sans poser de pierre.";
 
-/** Le plateau est-il presque plein (pierres sur au moins SEUIL_PRESQUE_PLEIN des intersections) ? */
-export function presquePlein(board: Int8Array): boolean {
-  let n = 0;
-  for (let p = 0; p < board.length; p++) if (board[p]) n++;
-  return n >= board.length * SEUIL_PRESQUE_PLEIN;
+/** Propriété estimée (de 0 à 1) à partir de laquelle un point n'est plus disputé. */
+const POINT_SUR = 0.5;
+
+/**
+ * Plus rien à gagner : partie avancée, chaque point nettement à un camp (`own`, de -1 Blanc à +1 Noir), et aucune frontière
+ * ouverte une fois les pierres mortes retirées. Avant, le conseil venait à 60 % du plateau rempli : bien trop tôt, le
+ * vainqueur changeait encore dans 25 parties simulées sur 80, contre 1 sur 77 ici (docs/game-design/fin-de-partie.md).
+ */
+export function toutEntoure(pos: Position, own: ArrayLike<number>): boolean {
+  if (!partieAvancee(pos.board)) return false;
+  for (let p = 0; p < pos.board.length; p++) if (Math.abs(own[p]) < POINT_SUR) return false;
+  return !frontieresOuvertes(pos.board, pos.size, mortesSelonPropriete(pos, own, POINT_SUR)).length;
 }
 
-/** Message de Mochi : l'adversaire `nom` vient de passer (`ilPasse`), ou le plateau est presque plein. Le mot est expliqué. */
-export function messagePasser(nom: string, ilPasse: boolean): string {
-  const conseil = t(ilPasse ? 'partie.passer.ilPasse' : 'partie.passer.plein', { nom });
-  return `${conseil} ${t('partie.passer.explication')}`;
+/** Message de Mochi : l'adversaire `nom` vient de passer. Le mot est expliqué. */
+export function messagePasser(nom: string): string {
+  return `${t('partie.passer.ilPasse', { nom })} ${t('partie.passer.explication')}`;
 }
 
 /**
- * Conseil « passer », une seule fois pour toujours (mémorisé dans localStorage) : rend le message, ou null
- * s'il a déjà été donné, si l'aide est coupée, ou si ni l'adversaire ne passe ni le plateau n'est presque plein.
+ * L'adversaire passe : le mot « passer » expliqué, une seule fois pour toujours (mémorisé dans localStorage). Rend le
+ * message, ou null s'il a déjà été donné ou si l'aide est coupée.
  */
-export function conseilPasser(nom: string, aide: boolean, ilPasse: boolean, board: Int8Array, stockage: Pick<Storage, 'getItem' | 'setItem'> | null = typeof localStorage === 'undefined' ? null : localStorage): string | null {
-  if (!aide || (!ilPasse && !presquePlein(board))) return null;
+export function conseilPasser(nom: string, aide: boolean, stockage: Pick<Storage, 'getItem' | 'setItem'> | null = typeof localStorage === 'undefined' ? null : localStorage): string | null {
+  if (!aide) return null;
   try {
     if (stockage?.getItem(PASSER_KEY)) return null;
     stockage?.setItem(PASSER_KEY, 'true');
   } catch { /* stockage indisponible : on explique quand même */ }
-  return messagePasser(nom, ilPasse);
+  return messagePasser(nom);
 }
 
 /**

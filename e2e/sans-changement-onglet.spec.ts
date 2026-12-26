@@ -56,17 +56,17 @@ function amies(serveur: FauxServeur) {
   return serveur.sessionCompte('alice@exemple.test', 'Alice', ALICE);
 }
 
-// #647 (F4) : le niveau de départ vit dans « Ta cote » ; « Passer » et le retour du système y ramènent.
-test('1. placement depuis le Profil : le Profil reste allumé, « Passer » ramène à « Ta cote »', async ({ browser, baseURL }) => {
+// #647 (F4) : le niveau de départ vit dans « Ta cote » ; « ‹ » et le retour du système y ramènent.
+test('1. placement depuis le Profil : le Profil reste allumé, « ‹ » ramène à « Ta cote »', async ({ browser, baseURL }) => {
   const { ctx, page, erreurs } = await telephone(browser, baseURL);
   await page.goto('/');
   await onglet(page, 'Profil').click();
   await page.getByTestId('ligne-cote').click();
   await page.getByRole('button', { name: 'Ton niveau de départ' }).click();
-  const passer = page.getByRole('button', { name: 'Passer les 3 problèmes' });
+  const passer = page.getByRole('button', { name: 'Passer ce problème' });
   await expect(passer).toBeVisible();
   await pleinEcran(page);
-  await passer.click();
+  await page.locator('.placement').getByRole('button', { name: 'Retour' }).click();
   await expect(page.getByRole('heading', { name: 'Ta cote' })).toBeVisible();
   await allume(page, 'Profil');
   // Le retour du système aussi (placement rouvert : rien n'est enregistré par la sortie).

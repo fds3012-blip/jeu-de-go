@@ -1,26 +1,35 @@
 import { describe, expect, it } from 'vitest';
-import { aideActive, ALERTE_ATARI, arrondiDemi, conseilPasser, passerEnEvidence, EXPLICATION_PASSER, PASSER_KEY, presquePlein, coupsJoues, descriptionIndices, EXPLICATION_ATARI, groupesEnAtari, indicesRestants, INDICES_PAR_PARTIE, libelleAvantage, libelleCoup, messageAtari, messageIndice, metEnAtari, nouveauxAtari, partNoir, PLUS_D_INDICE } from './partie';
+import { aideActive, ALERTE_ATARI, arrondiDemi, conseilPasser, passerEnEvidence, EXPLICATION_PASSER, PASSER_KEY, toutEntoure, coupsJoues, descriptionIndices, EXPLICATION_ATARI, groupesEnAtari, indicesRestants, INDICES_PAR_PARTIE, libelleAvantage, libelleCoup, messageAtari, messageIndice, metEnAtari, nouveauxAtari, partNoir, PLUS_D_INDICE } from './partie';
 import { choisirReplique, GENERIQUES, LONGUEUR_MAX, PERSONNELLES, repliques, type Situation } from './repliques';
 
 describe('conseil « passer » (#120)', () => {
   const memoire = () => { const m = new Map<string, string>(); return { getItem: (k: string) => m.get(k) ?? null, setItem: (k: string, v: string) => void m.set(k, v) }; };
-  const vide = new Int8Array(81);
-  const plein = new Int8Array(81).map((_, i) => (i < 60 ? 1 + (i % 2) : 0));
   it('dès que Pomme passe : une seule fois, avec le mot expliqué', () => {
     const s = memoire();
-    expect(conseilPasser('Pomme', true, true, vide, s)).toBe(`Pomme passe. Plus rien à gagner ? Passe aussi, et on compte. ${EXPLICATION_PASSER}`);
+    expect(conseilPasser('Pomme', true, s)).toBe(`Pomme passe. Plus rien à gagner ? Passe aussi, et on compte. ${EXPLICATION_PASSER}`);
     expect(s.getItem(PASSER_KEY)).toBe('true');
-    expect(conseilPasser('Pomme', true, true, vide, s)).toBeNull();
+    expect(conseilPasser('Pomme', true, s)).toBeNull();
   });
-  it('plateau presque plein : le conseil de fin', () => {
-    expect(presquePlein(vide)).toBe(false);
-    expect(presquePlein(plein)).toBe(true);
-    expect(conseilPasser('Pomme', true, false, vide, memoire())).toBeNull();
-    expect(conseilPasser('Pomme', true, false, plein, memoire())).toBe(`Plus rien à gagner ? Passe. Si Pomme passe aussi, on compte. ${EXPLICATION_PASSER}`);
+  // Mur noir en B, mur blanc en D ; une pierre blanche morte en A5.
+  const fini = ['.XO..', '.XO..', '.XO..', '.XO..', '.XO..'];
+  const own = (rows: string[], sauf: Record<number, number> = {}) => rows.join('').split('').map((_, i) => sauf[i] ?? (i % 5 < 2 ? 0.9 : -0.9));
+  it('tout est entouré : aucun point disputé, aucune frontière ouverte', () => {
+    expect(toutEntoure(fromRows(fini).pos, own(fini))).toBe(true);
+    expect(toutEntoure(fromRows(fini).pos, own(fini, { 0: 0.2 }))).toBe(false);
+  });
+  it('une pierre morte chez l’adversaire ne rouvre pas la zone', () => {
+    const morte = ['OXO..', '.XO..', '.XO..', '.XO..', '.XO..'];
+    expect(toutEntoure(fromRows(morte).pos, own(morte))).toBe(true);
+  });
+  it('une frontière ouverte, ou un plateau presque vide : pas encore', () => {
+    const ouvert = ['.XO..', '.XO..', '..O..', '.XO..', '.XO..'];
+    expect(toutEntoure(fromRows(ouvert).pos, own(ouvert))).toBe(false);
+    const vide = ['X....', '.....', '.....', '.....', '.....'];
+    expect(toutEntoure(fromRows(vide).pos, Array(25).fill(1))).toBe(false);
   });
   it("aide coupée : rien, et rien n'est mémorisé", () => {
     const s = memoire();
-    expect(conseilPasser('Pomme', false, true, plein, s)).toBeNull();
+    expect(conseilPasser('Pomme', false, s)).toBeNull();
     expect(s.getItem(PASSER_KEY)).toBeNull();
   });
 });

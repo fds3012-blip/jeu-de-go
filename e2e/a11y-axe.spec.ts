@@ -64,6 +64,7 @@ test.describe('premier lancement', () => {
     await expect(page.getByRole('region', { name: 'Tu connais le go ?' })).toBeVisible();
     await verifier(page, 'Tu connais le go ?');
     await page.getByRole('button', { name: 'Je sais jouer' }).click();
+    await page.locator('.placement').getByRole('button', { name: 'Retour' }).click();
     await expect(page.locator('.cta')).toBeVisible();
     await verifier(page, 'Accueil (premier lancement)');
 
@@ -95,7 +96,7 @@ test('axe : réglages de la partie (feuille « Changer ») et tuile « Reprendre
   await jouer(page, (await page.locator('g[data-point="E5"][data-pierre]').count()) ? 'D5' : 'E5');
   await expect.poll(() => page.evaluate(() => localStorage.getItem('go.partie.encours.v1'))).not.toBeNull();
   await page.reload();
-  await expect(page.getByTestId('tuile-reprise')).toBeVisible();
+  await expect(page.getByTestId('reprise')).toBeVisible();
   await verifier(page, 'Accueil avec « Reprendre ta partie »');
 });
 

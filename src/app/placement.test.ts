@@ -181,3 +181,11 @@ describe('leçon proposée sur l’accueil', () => {
     expect(leconDeLAccueil(lecons, chapitres, { l8: 2 }, place(8))).toBeUndefined();
   });
 });
+
+describe('joueur fort', () => {
+  it('3 problèmes réussis ouvrent toute l’échelle ; un seul raté, non', () => {
+    const p = (r: boolean[]): Placement => { const b = bilanPlacement(jouer(r)); return { fait: true, ...b, adversaire: adversaireConseille(OPPONENTS, b.kyu!).id, date: '2026-12-26' }; };
+    expect(ouvertsApresPlacement(OPPONENTS, p([true, true, true]), OUVERTS_D_OFFICE)).toBe(OPPONENTS.length);
+    expect(ouvertsApresPlacement(OPPONENTS, p([true, true, false]), OUVERTS_D_OFFICE)).toBeLessThan(OPPONENTS.length);
+  });
+});

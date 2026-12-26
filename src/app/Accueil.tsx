@@ -93,7 +93,7 @@ interface Props {
   epure?: boolean;
   /** #528 : « Réglages de la partie » (handicap, komi, comptage), groupe replié de la feuille de lancement. */
   reglagesPartie?: ReglagesAvances;
-  /** #528 : partie interrompue contre l'ordi : la tuile « Reprendre ta partie » (jamais au premier lancement épuré). */
+  /** #528 : partie interrompue contre l'ordi : elle devient l'action principale, une nouvelle partie l'effacerait (jamais au premier lancement épuré). */
   reprise?: TuileReprise;
   /** #538 : hors ligne, les tuiles qui ont besoin du réseau (en ligne, un ami, défis, parties lentes) sont grisées, avec la raison. */
   horsLigne?: boolean;
@@ -137,6 +137,7 @@ export function Accueil(p: Props) {
   // #440 : point d'or sur « Jouer en ligne » (bouton ou tuile) quand une partie lente attend ton coup.
   const lentesAJouer = p.lentes?.aJouer ?? 0;
   const cta = enLigne ? t('accueil.cta.enLigne') : textes.cta;
+  const reprise = p.reprise && { ...p.reprise, n: p.reprise.coups };
   const revisions = !premier && p.revisions && p.revisions.n > 0 ? p.revisions : undefined;
   // #613 : la feuille de lancement, chargée à la première ouverture, reste montée ensuite (sa sortie est animée).
   const [dernier, setDernier] = useState<Lancement | null>(null);
@@ -162,7 +163,7 @@ export function Accueil(p: Props) {
           Il reste touchable (même effet que le bouton), sans y inviter. */}
       <div className="scene">
         {/* Doublon tactile du bouton principal : masqué aux lecteurs d'écran, qui ont déjà le bouton. */}
-        <div className="scene-plateau" aria-hidden="true" data-testid="plateau-accueil" onClick={() => p.onMode(p.modes.principal, 'plateau')}>
+        <div className="scene-plateau" aria-hidden="true" data-testid="plateau-accueil" onClick={() => (reprise ? reprise.ouvrir() : p.onMode(p.modes.principal, 'plateau'))}>
           <div className="scene-cadre">
             <Board size={taille} board={premier ? PLATEAU_PREMIER[taille] : PLATEAUX[taille]} />
           </div>
@@ -190,15 +191,18 @@ export function Accueil(p: Props) {
               <h2>{adv.nom}</h2>
               <span>{adv.rang}</span>
             </div>
-            <p className="scene-bulle">{textes.bulle}</p>
+            <p className="scene-bulle">{reprise ? t('accueil.reprise.detail', reprise) : textes.bulle}</p>
           </div>
         </div>
       )}
 
       {/* Libellé court (« Jouer contre Pomme ») : taille pleine ; long (première partie) : un cran plus petit, sur une ligne. */}
-      <button className={`cta cta-sceau${cta.length <= 26 ? ' court' : ''}${enLigne && lentesAJouer ? ' a-jouer' : ''}`} aria-label={enLigne ? t('accueil.cta.enLigneNom') : textes.ctaNom}
+      {reprise && <button className="cta cta-sceau court" aria-label={t('accueil.reprise.aria', reprise)} data-testid="reprise" onClick={reprise.ouvrir}>
+        <Sceau id={reprise.id} taille={30} />{t('accueil.reprise.titre')}
+      </button>}
+      <button className={reprise ? 'lien lien-placement' : `cta cta-sceau${cta.length <= 26 ? ' court' : ''}${enLigne && lentesAJouer ? ' a-jouer' : ''}`} aria-label={enLigne ? t('accueil.cta.enLigneNom') : textes.ctaNom}
         data-mode={p.modes.principal} onClick={() => p.onMode(p.modes.principal, 'bouton')}>
-        {enLigne ? <IconeMode mode="en_ligne" /> : <Sceau id={adv.id} taille={30} />}{cta}
+        {reprise ? null : enLigne ? <IconeMode mode="en_ligne" /> : <Sceau id={adv.id} taille={30} />}{cta}
       </button>
       {p.onPlacement && <button type="button" className="lien lien-placement" onClick={p.onPlacement}>{t('placement.lien')}</button>}
 
@@ -208,8 +212,6 @@ export function Accueil(p: Props) {
         <div className="modes" data-testid="modes">
           {p.modes.tuiles.map(m => <TuileMode key={m} mode={m} p={p} />)}
         </div>
-
-        {p.reprise && <TuileReprendre r={p.reprise} />}
 
         {p.lentes && (p.lentes.aJouer > 0 || p.lentes.recherche) && <TuilesLentes l={p.lentes} horsLigne={!!p.horsLigne} />}
 
@@ -234,23 +236,6 @@ export function Accueil(p: Props) {
             reglagesPartie={p.reglagesPartie} />
         </Suspense>
       )}
-    </div>
-  );
-}
-
-/** #528 : « Reprendre ta partie » : la partie interrompue contre l'ordi, en tuile (le bouton principal ne change pas). */
-function TuileReprendre({ r }: { r: TuileReprise }) {
-  const v = { nom: r.nom, taille: r.taille, n: r.coups };
-  return (
-    <div className="tuiles">
-      <button type="button" className="tuile tuile-defi tuile-avant" onClick={r.ouvrir} data-testid="tuile-reprise" aria-label={t('accueil.reprise.aria', v)}>
-        <span className="tuile-pierres" aria-hidden="true"><Sceau id={r.id} taille={36} /></span>
-        <span>
-          <small>{t('accueil.reprise.detail', v)}</small>
-          <b>{t('accueil.reprise.titre')}</b>
-        </span>
-        <em className="tuile-etat" aria-hidden="true">{t('accueil.reprise.etat')}</em>
-      </button>
     </div>
   );
 }

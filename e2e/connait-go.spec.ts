@@ -13,7 +13,7 @@ import { ouvrirReglesCompletes } from './regles';
 // #523 : au tout premier lancement, « Tu connais le go ? » avec Mochi et trois réponses de même poids, plus « Plus tard ».
 // « Jamais joué » → trois gestes puis le parcours de capture (e2e/parcours-capture.spec.ts) ; « Revoir les règles » → les
 // 10 écrans (un geste chacun, aide après un mauvais geste), puis la partie de découverte ; « Un peu » → rappel express (chaque écran passable par « Je sais »), puis découverte ou Pomme ;
-// « Je sais jouer » → l'accueil épuré d'avant (#487). La question vit avec le bandeau de consentement (#485) sans le
+// « Je sais jouer » → le placement (3 problèmes), « ‹ » ramenant à l'accueil épuré (#487). La question vit avec le bandeau de consentement (#485) sans le
 // cacher ni être cachée. Captures facultatives : CAPTURES_523=<dossier>.
 
 const CAPTURES = process.env.CAPTURES_523;
@@ -130,13 +130,15 @@ test.describe('les trois réponses', () => {
     await ctx.close();
   });
 
-  test('« Je sais jouer » : réponse gardée, accueil épuré et placement comme avant, plus de question', async ({ browser, baseURL }) => {
+  test('« Je sais jouer » : réponse gardée, placement tout de suite, « ‹ » ramène à l’accueil épuré, plus de question', async ({ browser, baseURL }) => {
     const ctx = await browser.newContext({ ...SANS_REPONSE(baseURL!), viewport: { width: 390, height: 844 }, reducedMotion: 'reduce' });
     const page = await ctx.newPage();
     await page.goto('/');
     await reponse(page, 'Je sais jouer').click();
     await expect(question(page)).toHaveCount(0);
     expect(await page.evaluate(() => localStorage.getItem('go.connait-go.v1'))).toBe('"sait"');
+    await expect(page.locator('.placement')).toHaveAttribute('data-rang', '1');
+    await page.locator('.placement').getByRole('button', { name: 'Retour' }).click();
     await expect(page.locator('.accueil[data-epure]')).toBeVisible();
     await expect(page.locator('.accueil .cta')).toHaveText(/Joue ta première partie/);
     await page.reload();

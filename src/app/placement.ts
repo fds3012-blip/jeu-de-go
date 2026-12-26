@@ -145,9 +145,16 @@ export function proposerPlacement(parties: number, placement: Placement | null, 
   return parties === 0 && retours === 0 && placement === null;
 }
 
-/** Nombre d'adversaires ouverts d'office après le placement : jusqu'à l'adversaire conseillé compris. */
+/** Kyu annoncé quand les 3 problèmes sont réussis : trois problèmes ne mesurent pas plus haut. */
+export const KYU_TOUT_JUSTE = 8;
+
+/**
+ * Nombre d'adversaires ouverts d'office après le placement : jusqu'à l'adversaire conseillé compris. Tout réussi : toute
+ * l'échelle, un joueur fort n'a pas à battre quatre adversaires trop faibles pour atteindre le sien.
+ */
 export function ouvertsApresPlacement<T extends { id: string }>(echelle: readonly T[], placement: Placement | null, parDefaut: number): number {
   if (!placement?.fait) return parDefaut;
+  if (placement.kyu !== null && placement.kyu <= KYU_TOUT_JUSTE) return echelle.length;
   const i = echelle.findIndex(a => a.id === placement.adversaire);
   return Math.max(parDefaut, i + 1);
 }

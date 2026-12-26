@@ -198,7 +198,6 @@ export const fr = {
   'handicap.encore': 'Handicap de {n} pierres : {nom} joue en premier.',
   'accueil.reprise.titre': 'Reprendre ta partie',
   'accueil.reprise.detail': { one: 'Contre {nom}, {taille} × {taille}, {n} coup joué', other: 'Contre {nom}, {taille} × {taille}, {n} coups joués' },
-  'accueil.reprise.etat': 'En pause',
   'accueil.reprise.aria': { one: 'Reprendre ta partie contre {nom}, {taille} × {taille}, {n} coup joué', other: 'Reprendre ta partie contre {nom}, {taille} × {taille}, {n} coups joués' },
   'fin.ouvrirLecon': 'Ouvrir la leçon',
   'bilan.victoires': { one: '{n} victoire', other: '{n} victoires' },
