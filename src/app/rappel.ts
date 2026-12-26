@@ -10,6 +10,8 @@
 // - #699 : deuxième réglage indépendant, « À toi de jouer » (parties lentes classées). Même appareil, même abonnement,
 //   deux interrupteurs côté serveur (`jour`, `tour`). Éteint par défaut ; allumé seulement par le joueur, dans le Profil
 //   (la permission du navigateur est demandée à ce geste). Toucher la notification ouvre la partie (`/?tour=<id>`).
+// - #770 : dans les applications iOS et Android, le rappel est posé sur le téléphone (src/natif/rappels.ts), sans compte.
+//   « À toi de jouer » y demande un service d'envoi (Firebase, Apple) : masqué d'ici là.
 import type { Db } from '../data/supabase';
 import { detecterPlateforme, type Plateforme } from './installation';
 import { t } from '../content/i18n/secondaires';
@@ -46,6 +48,27 @@ export function support(c: Capacites): Support {
  */
 export function doitProposerRappel(c: { compte: boolean; support: Support; etat: EtatRappel; partieFinie: boolean; autreCarte: boolean }): boolean {
   return c.compte && c.partieFinie && !c.autreCarte && c.support === 'ok' && c.etat.proposition === null && !c.etat.actif;
+}
+
+/** #770 : application iOS ou Android. Constante du build : le site ne garde rien de ces branches. */
+export const RAPPEL_NATIF = import.meta.env.MODE === 'natif';
+
+/** Le rappel existe-t-il ici ? Toujours dans l'application ; sur le site, dès que la clé publique VAPID est posée. */
+export const rappelConfigure = (): boolean => RAPPEL_NATIF || clePubliqueVapid() !== '';
+
+/** Allume, règle ou coupe le rappel posé sur le téléphone. Échec : l'ancien réglage revient. */
+async function reglerNatif(patch: Partial<EtatRappel>): Promise<Resultat> {
+  const avant = etatRappel();
+  try {
+    const natif = await import('../natif/rappels');
+    if (patch.actif && !(await natif.autoriser())) return 'refuse_navigateur';
+    noterRappel(patch);
+    await natif.poserRappels();
+    return 'ok';
+  } catch {
+    noterRappel(avant);
+    return 'erreur';
+  }
 }
 
 /** Clé publique VAPID (base64url) en octets, pour `pushManager.subscribe`. */
@@ -101,7 +124,7 @@ export function capacitesCourantes(): Capacites {
   };
 }
 
-export const supportCourant = (): Support => support(capacitesCourantes());
+export const supportCourant = (): Support => (RAPPEL_NATIF ? 'ok' : support(capacitesCourantes()));
 
 /** Attend le service worker actif, sans bloquer si aucun n'est enregistré (développement). */
 async function enregistrement(): Promise<ServiceWorkerRegistration | null> {
@@ -134,7 +157,9 @@ async function inscrire(db: Db, moment: MomentRappel, langue: string, jour: bool
  * Allume le rappel. Doit suivre un geste du joueur (Safari l'exige pour demander la permission).
  * Refus du navigateur : `refuse_navigateur`.
  */
-export async function activerRappel(db: Db, moment: MomentRappel, langue: string): Promise<Resultat> {
+export async function activerRappel(db: Db | null, moment: MomentRappel, langue: string): Promise<Resultat> {
+  if (RAPPEL_NATIF) return reglerNatif({ actif: true, moment });
+  if (!db) return 'erreur';
   try {
     const permission = Notification.permission === 'granted' ? 'granted' : await Notification.requestPermission();
     if (permission !== 'granted') return 'refuse_navigateur';
@@ -147,7 +172,9 @@ export async function activerRappel(db: Db, moment: MomentRappel, langue: string
 }
 
 /** Change le moment d'un rappel déjà allumé. */
-export async function changerMoment(db: Db, moment: MomentRappel, langue: string): Promise<Resultat> {
+export async function changerMoment(db: Db | null, moment: MomentRappel, langue: string): Promise<Resultat> {
+  if (RAPPEL_NATIF) return reglerNatif({ moment });
+  if (!db) return 'erreur';
   try {
     const r = await inscrire(db, moment, langue, true, null);
     if (r === 'ok') noterRappel({ moment });
@@ -187,7 +214,8 @@ async function eteindre(db: Db | null, quoi: 'jour' | 'tour', langue: string): P
 }
 
 /** Coupe le rappel du Go du jour (l'abonnement part avec lui s'il n'y a plus rien d'autre à envoyer). */
-export const couperRappel = (db: Db | null, langue = 'fr'): Promise<Resultat> => eteindre(db, 'jour', langue);
+export const couperRappel = (db: Db | null, langue = 'fr'): Promise<Resultat> =>
+  (RAPPEL_NATIF ? reglerNatif({ actif: false }) : eteindre(db, 'jour', langue));
 
 /** #699 : allume « À toi de jouer ». Comme `activerRappel` : à la suite d'un geste, permission du navigateur demandée ici. */
 export async function activerTours(db: Db, moment: MomentRappel, langue: string): Promise<Resultat> {

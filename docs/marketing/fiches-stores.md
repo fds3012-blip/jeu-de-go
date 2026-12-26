@@ -1,6 +1,6 @@
-# Fiches App Store et Google Play (v3, #473 ; v2 : #208)
+# Fiches App Store et Google Play (v4, #770 ; v3 : #473 ; v2 : #208)
 
-Textes prêts à coller dans App Store Connect et la Play Console, en français puis en anglais. Captures v3 (fr et en, formats des deux stores) : #501. Version 3, mise à jour le 08/10/2026 avec la version anglaise complète (#473) ; version 2 du 28/09/2026 (#208), v1 : #112. L'app sortira sur les stores avec Capacitor ; ces fiches décrivent uniquement ce qui existe dans la PWA de `main` à cette date.
+Textes prêts à coller dans App Store Connect et la Play Console, en français puis en anglais. Version 4, mise à jour le 26/12/2026 (#770), captures comprises ; v3 du 08/10/2026 (#473, captures #501), v2 du 28/09/2026 (#208), v1 : #112. Ces fiches décrivent uniquement ce qui existe dans les applications iOS et Android de `main` à cette date (`docs/ops/stores.md`).
 
 ## Ce qui a changé depuis la v1
 
@@ -26,6 +26,18 @@ Les faits de la v2 étaient dépassés. Chiffres recomptés dans le dépôt le 0
 | Parties en ligne « pas encore » | Parties avec tes amis par un lien, 3 jours par coup (le direct existe, non mis en avant) | #81, #359, #440 |
 | Fiche anglaise « pas avant l'interface » | Interface, leçons, problèmes, e-mails et rappels en anglais | #473, `src/content/anglais-complet.test.ts` |
 
+## Ce qui a changé en v4 (26/12/2026, #770)
+
+| v3 (08/10) | v4 (26/12) | Preuve dans le dépôt |
+|---|---|---|
+| 35 leçons, 6 chapitres | 55 leçons, 7 chapitres : on écrit « plus de 50 » | `LESSONS` et `CHAPITRES`, `content/lessons.fr.js` |
+| Plus de 200 problèmes (231) | 296 : on écrit « plus de 250 » | `ALL_PUZZLES` |
+| 3 parties d'essai sans compte | Contre l'ordi : sans compte et sans limite | #756, #759 |
+| Première partie contre Pomme | « Jamais joué » : trois gestes, capture 5 × 5, 7 × 7, partie de découverte ; Pomme ensuite | #740, #748 |
+| (rien) | Pomme, Caillou et Bambou montent par paliers ; ton plus beau coup rejoué ; prise possible signalée | #747, #762, #769, #763, #766 |
+| « Hors ligne une fois l'IA téléchargée » | KataGo est livré dans l'application | #768 |
+| (rien) | Rappel du Go du jour sur le téléphone, sans compte | #770 |
+
 ## Limites de caractères (vérifiées le 27/09/2026)
 
 | Champ | App Store | Google Play |
@@ -46,11 +58,12 @@ Chaque texte indique son nombre de caractères (espaces compris), compté par sc
 
 - Tutoiement, phrases courtes, chaleureux (charte, CLAUDE.md règle 5). Anglais : termes du glossaire `docs/localisation/glossaire.md` (*Puzzles*, *Daily Go*, *streak*, *freeze*, *Game review*, *Who's ahead?*).
 - Aucune promesse que l'app ne tient pas. Pas de « n° 1 », « meilleure app », « le plus fort ». Aucun nom de concurrent (Apple le refuse aussi).
-- Aucun chiffre inventé. Les seuls chiffres sont comptés dans le dépôt : 35 leçons, plus de 200 problèmes (231 aujourd'hui ; on écrit « plus de 200 » pour ne pas changer la fiche à chaque lot), 9 adversaires, komi de 0,5 pour 3 parties, zoom 200 %. Pas de nombre de joueurs, pas de note, pas d'avis tant qu'ils n'existent pas.
-- « Hors ligne » : vrai une fois le réseau de KataGo téléchargé et mis en cache. On écrit « même hors ligne, une fois l'IA téléchargée », jamais « sans connexion » tout court.
+- Aucun chiffre inventé. Les seuls chiffres sont comptés dans le dépôt : plus de 50 leçons (55 aujourd'hui), plus de 250 problèmes (296 aujourd'hui ; des seuils, pour ne pas changer la fiche à chaque lot), 9 adversaires, komi de 0,5 pour 3 parties, zoom 200 %. Pas de nombre de joueurs, pas de note, pas d'avis tant qu'ils n'existent pas.
+- « Hors ligne » : vrai dans l'application dès l'installation, pour jouer contre l'ordi. Sur le site, seulement une fois l'IA téléchargée.
 - « Gratuit » : vrai aujourd'hui. On n'écrit pas « toujours gratuit » : un Premium est à l'étude (charte).
 - Ce que l'on ne dit pas encore : Premium, cote affichée comme argument, « jouer contre des inconnus » en avant (le direct existe, mais dépend du nombre de joueurs en ligne).
-- Le compte : ne jamais écrire « sans compte » tout court (#343). On dit ce qui est ouvert sans compte : 3 parties, les leçons 1 à 3, le Go du jour.
+- Le compte : ne jamais écrire « sans compte » tout court. On dit ce qui est ouvert sans compte : jouer contre l'ordi sans limite, les leçons 1 à 3, le Go du jour.
+- « À toi de jouer » : les notifications de tour n'existent pas encore dans l'application. Ne pas les annoncer.
 
 ---
 
@@ -64,7 +77,7 @@ L'appli s'appelle **Mochi Go** (#416) ; site : https://mochi-go.app. URL de la p
 |---|---|---|
 | Nom (Apple et Google) | Mochi Go : apprendre le go | 26 |
 | Sous-titre (Apple) | Leçons jouables et IA gratuite | 30 |
-| Texte promotionnel (Apple) | 35 leçons où tu joues dès le premier écran. Plus de 200 problèmes prouvés. Et Mochi qui t'explique tes coups pendant la partie. | 127 |
+| Texte promotionnel (Apple) | Plus de 50 leçons où tu joues dès le premier écran. Plus de 250 problèmes prouvés. Et Mochi qui t'explique tes coups pendant la partie. | 135 |
 
 Variante de sous-titre à tester (Product Page Optimization) : « Le jeu de go, pas à pas » (23, sous-titre v1).
 
@@ -76,9 +89,9 @@ Variante de sous-titre à tester (Product Page Optimization) : « Le jeu de go, 
 
 ## Description courte (Google Play)
 
-> Apprends le go en jouant : 35 leçons, 200+ problèmes, une IA forte. Sans pub.
+> Apprends le go en jouant : 50+ leçons, 250+ problèmes, une IA forte. Sans pub.
 
-(77 caractères)
+(78 caractères)
 
 ## Mots-clés (App Store)
 
@@ -91,47 +104,50 @@ baduk,weiqi,igo,goban,échecs,stratégie,plateau,réflexion,tsumego,règles,déb
 ## Description longue
 
 ```
-Le go se joue depuis plus de 2 500 ans. Les règles tiennent en une minute. Ici, tu les découvres en jouant.
+Le go se joue depuis plus de 2 500 ans. Les règles s'apprennent en quelques minutes. Ici, tu les découvres en jouant.
 
-TU JOUES DÈS LE PREMIER ÉCRAN
-35 leçons courtes, avec Mochi, en 6 chapitres : les bases, l'ouverture, capturer et sauver, la vie et la mort, la fin de partie, la forme. Pas de page à lire : tu poses ta pierre et tu vois ce qui se passe. Chaque mot du go (atari, ko, komi) est expliqué la première fois qu'il apparaît.
+JAMAIS JOUÉ ? TU JOUES TOUT DE SUITE
+Trois gestes, puis une petite partie de capture sur un plateau 5 × 5, puis 7 × 7. Mochi, le chat, t'explique chaque règle au moment où tu en as besoin. Pas de page à lire, pas de compte à créer.
+
+DES ADVERSAIRES QUI ATTENDENT QUE TU PROGRESSES
+Pomme débute comme toi. Caillou et Bambou montent par paliers, au fil de tes parties. Pour tes 3 premières parties, le komi (les points donnés à Blanc, qui joue en second) est de 0,5 au lieu de 6,5. Ils sont 9 en tout, jusqu'à Sensei (1 dan), chacun avec son portrait et son caractère.
 
 MOCHI T'ACCOMPAGNE EN PARTIE
-Pendant tes premières parties, Mochi te prévient quand ton groupe est en atari ou qu'une prise t'a échappé. Il ne joue jamais à ta place, et tu peux le faire taire.
+Un groupe en danger, une prise possible, une occasion manquée : Mochi te le signale. Il ne joue jamais à ta place, et tu peux le faire taire. À la fin, tu revois ton plus beau coup, même si tu as perdu.
 
-TA PREMIÈRE VICTOIRE EST POSSIBLE
-Ta première partie se joue contre Pomme, qui débute comme toi, sur un petit plateau 9 × 9. Pour tes 3 premières parties, le komi (les points donnés à Blanc, qui joue en second) est de 0,5 au lieu de 6,5.
+PLUS DE 50 LEÇONS
+Les bases, l'ouverture, capturer et sauver, la vie et la mort, la fin de partie, la forme, les ouvertures célèbres. Tu poses ta pierre et tu vois ce qui se passe. Chaque mot du go (atari, ko, komi) est expliqué la première fois qu'il apparaît.
 
-PLUS DE 200 PROBLÈMES, PAR THÈME
-Capturer, sauver, vie et mort, relier et couper, fin de partie, tesuji. Chaque solution est prouvée contre toutes les défenses : si ta réponse est bonne, elle marche vraiment. Tes erreurs reviennent au bon moment, pour que ça reste.
+PLUS DE 250 PROBLÈMES, PAR THÈME
+Capture, sauver, vie et mort, relier et couper, fin de partie, tesuji. Chaque solution est prouvée contre toutes les défenses : si ta réponse est bonne, elle marche vraiment. Tes erreurs reviennent au bon moment, pour que ça reste.
 
 LE GO DU JOUR ET TA SÉRIE
-Un même problème pour tout le monde, chaque jour. Partage ton résultat sans dévoiler la réponse. Un jour manqué ? Un gel peut protéger ta série.
+Un nouveau problème chaque jour. Partage ton résultat sans dévoiler la réponse. Un rappel par jour si tu le veux, jamais la nuit. Un jour manqué ? Un gel peut protéger ta série.
 
-9 ADVERSAIRES, ET TES AMIS
-De Pomme (20 kyu) à Sensei (1 dan), chacun avec son portrait et son caractère. Défie aussi tes amis par un lien, à ton rythme : 3 jours par coup.
-
-UNE IA FORTE, SUR TON APPAREIL
-Les adversaires les plus forts sont joués par KataGo, une IA de go open source. Elle tourne sur ton téléphone, même hors ligne une fois l'IA téléchargée.
+UNE IA FORTE, SUR TON TÉLÉPHONE
+Les adversaires les plus forts sont joués par KataGo, une IA de go open source. Elle est livrée avec l'appli et tourne sur ton téléphone, même hors ligne.
 
 UNE REVUE HONNÊTE
-À la fin, la revue va droit au moment clé : le coup qui t'a coûté le plus, avec les points perdus. Rejoue-le depuis cette position. Pas de faux compliment.
+La revue va droit au moment clé : le coup qui t'a coûté le plus, avec les points perdus. Rejoue-le depuis cette position. Pas de faux compliment.
+
+TES AMIS, À TON RYTHME
+Défie un ami par un lien : 3 jours par coup, chacun joue quand il peut.
 
 POUR TOUT LE MONDE
 - Gratuit et sans publicité.
-- Essaie sans compte : 3 parties, les 3 premières leçons et le Go du jour. Ensuite, un compte gratuit garde ta progression.
-- Partie jouable au clavier, annonces pour lecteur d'écran, zoom à 200 %.
+- Contre l'ordi : sans compte et sans limite. Les 3 premières leçons et le Go du jour aussi. Un compte gratuit ouvre le reste et garde ta progression.
+- Annonces pour lecteur d'écran, zoom à 200 %.
 - Mode sombre et mode clair, grandes cibles tactiles, mouvements réduits respectés.
 - En français et en anglais.
 
-Tu joues aux échecs ou aux jeux de société ? Le go va te plaire. Pose ta première pierre.
+Tu joues aux échecs ou aux jeux de société ? Pose ta première pierre.
 ```
 
-(2 285 caractères, loin des 4 000.)
+(2 532 caractères, sur 4 000.)
 
-## Les 6 captures d'écran (v3, #501)
+## Les 6 captures d'écran (v4, #770)
 
-Version 3 du 08/10/2026 : nouvel ordre (les atouts de l'app, du premier geste au jeu entre amis), français **et** anglais, et les formats exigés aujourd'hui par chaque store. Remplace les captures v2 (#208), qui étaient en 1290 × 2796 seulement : Google Play les refuse (côté long plus de 2 fois le côté court).
+Refaites le 26/12/2026 : mêmes écrans, légendes 1, 3 et 4 à jour. Depuis la version 3 du 08/10/2026 (#501) : nouvel ordre (les atouts de l'app, du premier geste au jeu entre amis), français **et** anglais, et les formats exigés aujourd'hui par chaque store. Remplace les captures v2 (#208), qui étaient en 1290 × 2796 seulement : Google Play les refuse (côté long plus de 2 fois le côté court).
 
 ### Ordre et légendes
 
@@ -139,14 +155,14 @@ Chaque capture est l'écran réel de l'app (390 × 844 à ×3, mode sombre Encre
 
 | # | Fichier | Écran montré | Légende FR | Légende EN | Preuve dans le dépôt |
 |---|---|---|---|---|---|
-| 1 | `01-pomme.jpg` | Première partie contre Pomme (20 kyu), 4 coups joués : « Pomme joue D6. À toi. » | Joue contre Pomme dès la première minute | Play Pomme in your very first minute | Un seul bouton à l'accueil d'un nouveau joueur, « Joue ta première partie contre Pomme » (`accueil.cta.premiereNom`, `e2e/accueil-une-action.spec.ts`, `e2e/premieres-minutes.spec.ts`) |
+| 1 | `01-pomme.jpg` | Première partie contre Pomme (20 kyu), 4 coups joués : « Pomme joue D6. À toi. » | Joue dès la première minute | Play in your very first minute | « Jamais joué » pose sa première pierre dans l'introduction (`src/app/IntroRegles.tsx`, #740) ; « Je sais jouer » trouve un seul bouton, « Joue ta première partie contre Pomme » (`accueil.cta.premiereNom`, `e2e/accueil-une-action.spec.ts`, `e2e/premieres-minutes.spec.ts`) |
 | 2 | `02-coach.jpg` | Mochi signale une prise ratée en E4 et montre le point sur le plateau | Mochi t'aide pendant la partie | Mochi coaches you as you play | Coach actif par défaut pendant les 10 premières parties (`PARTIES_AVEC_COACH`, `src/app/coach.ts`, #470, `e2e/coach-mochi.spec.ts`) |
-| 3 | `03-lecons.jpg` | Leçon 1 : la pierre posée, ses 4 libertés s'allument, Mochi explique | 35 leçons à jouer, pas à lire | 35 lessons to play, not to read | 35 leçons (l1 à l36 sans l28, `content/lessons.fr.js`), « Leçon 1 sur 35 » à l'accueil |
-| 4 | `04-problemes.jpg` | Écran Problèmes : la course de 3 minutes, les séries « Par thème » (Capturer, Sauver, Vie et mort, Relier et couper, Tesuji) | Plus de 200 problèmes, par thème | Over 200 puzzles, by theme | 231 problèmes dans `ALL_PUZZLES` (`src/content/puzzles.ts` et `src/content/lots/`), séries par thème #471 (`e2e/problemes-par-theme.spec.ts`) |
+| 3 | `03-lecons.jpg` | Leçon 1 : la pierre posée, ses 4 libertés s'allument, Mochi explique | Plus de 50 leçons à jouer, pas à lire | Over 50 lessons to play, not to read | 55 leçons (`LESSONS`, `content/lessons.fr.js`) |
+| 4 | `04-problemes.jpg` | Écran « Par thème » : Capture, Sauver, Vie et mort, Relier et couper, Finir la partie, Tesuji | Plus de 250 problèmes, par thème | Over 250 puzzles, by theme | 296 problèmes dans `ALL_PUZZLES` (`src/content/puzzles.ts` et `src/content/lots/`), séries par thème #471 (`e2e/problemes-par-theme.spec.ts`) |
 | 5 | `05-revue.jpg` | Revue d'une partie : « D6 est un coup manqué », les points perdus, et le bon coup (E3, la pierre verte) ; « Rejoue cette erreur » | La revue t'explique tes coups | A review that explains your moves | Revue v3 #405, parcours des coups clés expliqués (`src/app/Revue.tsx`, `e2e/revue-bilan.spec.ts`) |
 | 6 | `06-ami.jpg` | Partie avec une amie (Lea) par un lien : « À toi de jouer. Il te reste 2 jours et 1 h. » | Défie un ami par un lien | Challenge a friend with a link | Défi par lien #81, 3 jours par coup (`defi.etat.aToi`, `e2e/defi-ami.spec.ts`, `e2e/defi-partie-v3.spec.ts`) |
 
-Pourquoi cet ordre : dans les résultats de recherche, seules les 3 premières captures se voient. Elles disent ce que la charte promet (« apprendre en jouant ») dans l'ordre où le joueur le vit : il joue tout de suite contre Pomme, Mochi l'aide pendant la partie, puis il apprend avec les leçons et les problèmes ; la revue et le jeu entre amis le font revenir. Les légendes reprennent les titres des descriptions longues (« Mochi t'accompagne en partie », « Plus de 200 problèmes, par thème », « Défie aussi tes amis par un lien »). Elles font 5 à 7 mots, sur 2 lignes au plus (le script le vérifie).
+Pourquoi cet ordre : dans les résultats de recherche, seules les 3 premières captures se voient. Elles disent ce que la charte promet (« apprendre en jouant ») dans l'ordre où le joueur le vit : il joue tout de suite, Mochi l'aide pendant la partie, puis il apprend avec les leçons et les problèmes ; la revue et le jeu entre amis le font revenir. Les légendes reprennent les titres des descriptions longues (« Mochi t'accompagne en partie », « Plus de 250 problèmes, par thème », « Défie un ami par un lien »). Elles font 5 à 9 mots, sur 2 lignes au plus (le script le vérifie).
 
 Mise en scène, sans rien inventer : chaque écran sort de l'app (build de test `VITE_E2E=1`). Pour qu'il soit le même à chaque génération, les coups de Pomme sont écrits d'avance (`window.__coupsOrdi`), la revue porte sur une partie fixe avec une analyse figée (`e2e/revueFactice.ts`), et la partie entre amis passe par le Supabase simulé des tests (`e2e/fauxSupabase.ts`). Le pseudo de l’amie (Lea) est fictif.
 
@@ -173,7 +189,7 @@ CAPTURES_STORES=1 PW_PORT=4591 npx playwright test e2e/captures-stores.spec.ts -
 ```
 
 - Donner le chemin complet du fichier : un simple `captures-stores` filtre aussi sur le nom du dossier du dépôt, et peut lancer toute la suite.
-- Le script est ignoré sans `CAPTURES_STORES` (donc en CI). Il construit l'app (`VITE_E2E=1`), joue les 6 écrans dans chaque langue, vérifie chacun avant la photo (langue de la page, bulle du coach sur E4, 5 thèmes, bon coup montré, « À toi de jouer », pas de défilement horizontal), puis compose les images. Environ 2 minutes.
+- Le script est ignoré sans `CAPTURES_STORES` (donc en CI). Il construit l'app (`VITE_E2E=1`), joue les 6 écrans dans chaque langue, vérifie chacun avant la photo (langue de la page, bulle du coach sur E4, 6 thèmes, bon coup montré, « À toi de jouer », pas de défilement horizontal), puis compose les images. Environ 2 minutes.
 - Formats : `CAPTURES_STORES_FORMATS=iphone-6.9,iphone-6.3,play` ; dossier : `CAPTURES_STORES_SORTIE=<dossier>` (par exemple le scratchpad pour le 6,3 pouces, qu'on ne versionne pas).
 - D'autres specs réécrivent des captures versionnées : `git checkout -- docs/design docs/qa docs/localisation` avant de commiter.
 
@@ -202,23 +218,23 @@ Apple (champ « Nouveautés ») et Google (500 caractères max) :
 
 ```
 Bienvenue ! Voici la première version :
-- 35 leçons où tu joues dès le premier écran ;
-- plus de 200 problèmes prouvés, par thème ;
+- jamais joué ? tu captures ta première pierre tout de suite ;
+- contre l'ordi, sans compte et sans limite ;
+- plus de 50 leçons et de 250 problèmes ;
 - Mochi qui t'explique tes coups en partie ;
-- le Go du jour et ta série ;
-- 9 adversaires, de Pomme à Sensei, et tes amis ;
-- une revue qui va droit au moment clé.
+- le Go du jour, ta série et un rappel si tu le veux ;
+- 9 adversaires, de Pomme à Sensei, et tes amis.
 Gratuit, sans publicité. Bonne première pierre !
 ```
 
-(345 caractères.)
+(388 caractères.)
 
 ---
 
 # English
 
 Same rules: warm, direct ("you"), no false claims, no invented numbers, no competitor names. Terms from the glossary
-(`docs/localisation/glossaire.md`). Version 3 (#473): the whole app is now in English (interface, 35 lessons, 231
+(`docs/localisation/glossaire.md`). Version 4 (#770): the whole app is in English (interface, 55 lessons, 296
 puzzles, Mochi's coach, emails, reminders), so this listing can be published. Device language is detected
 (`DETECTION_APPAREIL = true`), and it can be changed in Profile.
 
@@ -228,7 +244,7 @@ puzzles, Mochi's coach, emails, reminders), so this listing can be published. De
 |---|---|---|
 | Name (Apple and Google) | Mochi Go: Learn Go | 18 |
 | Subtitle (Apple) | Playable lessons and free AI | 28 |
-| Promotional text (Apple) | 35 lessons where you play from the very first screen. Over 200 proven puzzles. And Mochi explains your moves during the game. | 125 |
+| Promotional text (Apple) | Over 50 lessons where you play from the very first screen. Over 250 proven puzzles. And Mochi explains your moves during the game. | 130 |
 
 "Go" alone is hard to find in English search. Alternative name to test: "Mochi Go: Learn Baduk, Weiqi" (28).
 
@@ -240,9 +256,9 @@ puzzles, Mochi's coach, emails, reminders), so this listing can be published. De
 
 ## Short description (Google Play)
 
-> Learn Go by playing: 35 lessons, 200+ puzzles and a strong AI. Free, no ads.
+> Learn Go by playing: 50+ lessons, 250+ puzzles and a strong AI. Free, no ads.
 
-(76 characters)
+(77 characters)
 
 ## Keywords (App Store)
 
@@ -255,45 +271,48 @@ baduk,weiqi,igo,board game,chess,strategy,tsumego,puzzle,rules,beginner,katago,A
 ## Full description
 
 ```
-Go has been played for over 2,500 years. The rules take a minute. Here, you learn them by playing.
+Go has been played for over 2,500 years. You can learn the rules in a few minutes. Here, you learn them by playing.
 
-PLAY FROM THE VERY FIRST SCREEN
-35 short lessons with Mochi, in 6 chapters: the basics, the opening, capturing and saving, life and death, the endgame, good shape. No pages to read: you place your stone and see what happens. Every Go word (atari, ko, komi) is explained the first time it shows up.
+NEVER PLAYED? YOU PLAY RIGHT AWAY
+Three moves to get the idea, then a small capture game on a 5 × 5 board, then 7 × 7. Mochi the cat explains each rule when you need it. No pages to read, no account to create.
+
+OPPONENTS THAT WAIT FOR YOU TO IMPROVE
+Pomme is a beginner like you. Caillou and Bambou step up gradually as you play. For your first 3 games, komi (the points given to White, who plays second) is 0.5 instead of 6.5. There are 9 opponents, up to Sensei (1 dan), each with a portrait and a personality.
 
 MOCHI HAS YOUR BACK DURING THE GAME
-In your first games, Mochi tells you when your group is in atari or when you missed a capture. Mochi never plays for you, and you can turn the coach off.
+A group in danger, a possible capture, a missed chance: Mochi points it out. Mochi never plays for you, and you can turn the coach off. At the end, you see your best move again, even if you lost.
 
-YOUR FIRST WIN IS WITHIN REACH
-Your first game is against Pomme, a beginner like you, on a small 9 × 9 board. For your first 3 games, komi (the points given to White, who plays second) is 0.5 instead of 6.5.
+OVER 50 LESSONS
+The basics, the opening, capturing and saving, life and death, the endgame, good shape, famous openings. You place your stone and see what happens. Every Go word (atari, ko, komi) is explained the first time it shows up.
 
-OVER 200 PUZZLES, BY THEME
-Capture, save, life and death, connect and cut, endgame, tesuji. Every solution is proven against every defense: if your answer is right, it really works. Your mistakes come back at the right time, so they stick.
+OVER 250 PUZZLES, BY THEME
+Capture, save, life and death, connect and cut, ending the game, tesuji. Every solution is proven against every defense: if your answer is right, it really works. Your mistakes come back at the right time, so they stick.
 
 DAILY GO AND YOUR STREAK
-One puzzle for everyone, every day. Share your result without spoiling the answer. Missed a day? A freeze can protect your streak.
+A new puzzle every day. Share your result without spoiling the answer. One reminder a day if you want it, never at night. Missed a day? A freeze can protect your streak.
 
-9 OPPONENTS, AND YOUR FRIENDS
-From Pomme (20 kyu) to Sensei (1 dan), each with a portrait and a personality. Challenge your friends with a link too, at your own pace: 3 days per move.
-
-A STRONG AI, ON YOUR DEVICE
-The strongest opponents are played by KataGo, an open-source Go AI. It runs on your phone, even offline once the AI is downloaded.
+A STRONG AI, ON YOUR PHONE
+The strongest opponents are played by KataGo, an open-source Go AI. It ships with the app and runs on your phone, even offline.
 
 AN HONEST GAME REVIEW
-After the game, the review goes straight to the key moment: the move that cost you the most, with the points lost. Replay it from that position. No fake praise.
+The review goes straight to the key moment: the move that cost you the most, with the points lost. Replay it from that position. No fake praise.
+
+YOUR FRIENDS, AT YOUR OWN PACE
+Challenge a friend with a link: 3 days per move, everyone plays when they can.
 
 FOR EVERYONE
 - Free, with no ads.
-- Try it without an account: 3 games, the first 3 lessons and the Daily Go. Then a free account keeps your progress.
-- Play with the keyboard, with screen reader announcements, and zoom up to 200%.
+- Against the computer: no account, no limit. The first 3 lessons and the Daily Go too. A free account opens the rest and keeps your progress.
+- Screen reader announcements, zoom up to 200%.
 - Dark and light modes, large touch targets, reduced motion respected.
 - In English and French.
 
-Do you play chess or board games? You'll love Go. Place your first stone.
+Do you play chess or board games? Place your first stone.
 ```
 
-(2 128 characters.)
+(2 361 characters.)
 
-## The 6 screenshots (v3, #501)
+## The 6 screenshots (v4, #770)
 
 Same order, same screens as the French set, played in English (`?lang=en`) by the same script,
 `e2e/captures-stores.spec.ts`. Files: `docs/marketing/captures-stores/en/iphone-6.9/` (1320 × 2868, App Store) and
@@ -302,10 +321,10 @@ see the French section above.
 
 | # | File | Screen | Caption | Words |
 |---|---|---|---|---|
-| 1 | `01-pomme.jpg` | First game vs Pomme (20 kyu), 4 moves in: "Pomme plays D6. Your turn." | Play Pomme in your very first minute | 7 |
+| 1 | `01-pomme.jpg` | First game vs Pomme (20 kyu), 4 moves in: "Pomme plays D6. Your turn." | Play in your very first minute | 6 |
 | 2 | `02-coach.jpg` | Mochi points out a missed capture at E4 and shows the point on the board | Mochi coaches you as you play | 6 |
-| 3 | `03-lecons.jpg` | Lesson 1: stone placed, its 4 liberties light up, Mochi explains | 35 lessons to play, not to read | 7 |
-| 4 | `04-problemes.jpg` | Puzzles screen: 3-minute Rush, "By theme" series (Capture, Save, Life and death, Connect and cut, Tesuji) | Over 200 puzzles, by theme | 5 |
+| 3 | `03-lecons.jpg` | Lesson 1: stone placed, its 4 liberties light up, Mochi explains | Over 50 lessons to play, not to read | 8 |
+| 4 | `04-problemes.jpg` | "By theme" screen: Capture, Save, Life and death, Connect and cut, Ending the game, Tesuji | Over 250 puzzles, by theme | 5 |
 | 5 | `05-revue.jpg` | Game review: "D6 is a miss", the points lost, and the better move (E3, the green stone); "Replay this mistake" | A review that explains your moves | 6 |
 | 6 | `06-ami.jpg` | Game with a friend (Lea) through a link: "Your move. You have 2 days and 1 hour left." | Challenge a friend with a link | 6 |
 
@@ -313,16 +332,16 @@ see the French section above.
 
 ```
 Welcome! Here's our first version:
-- 35 lessons where you play from the very first screen;
-- over 200 proven puzzles, by theme;
+- never played? You capture your first stone right away;
+- against the computer: no account, no limit;
+- over 50 lessons and 250 puzzles;
 - Mochi explains your moves during the game;
-- Daily Go and your streak;
-- 9 opponents, from Pomme to Sensei, and your friends;
-- a game review that goes straight to the key moment.
+- Daily Go, your streak and a reminder if you want it;
+- 9 opponents, from Pomme to Sensei, and your friends.
 Free, no ads. Enjoy your first stone!
 ```
 
-(347 characters.)
+(365 characters.)
 
 ---
 

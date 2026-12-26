@@ -43,7 +43,7 @@ import { Statistiques, VitrineBadges } from '../ui/Vitrine';
 import { BarreNiveau } from '../ui/BarreNiveau';
 import { ProposerInstallation, usePlateformeInstallation } from '../ui/ProposerInstallation';
 import { etatInstallation, installable } from './installation';
-import { clePubliqueVapid, resumeRappel } from './rappel';
+import { rappelConfigure, resumeRappel } from './rappel';
 import { ReglageRappel } from '../ui/ProposerRappel';
 import { LANGUES, langue, memoriserChoixLangue, t, type Langue } from '../content/i18n/secondaires';
 import type { Placement } from './placement';
@@ -388,7 +388,7 @@ function Menu({ onVue, settings, profil, serie, placement, onPlacement, userId, 
   const reglages: EntreeSommaire[] = [
     { cle: 'reglages', nom: t('profil.reglages'), visuel: icone('reglages'), testId: 'ligne-reglages', onOuvrir: () => onVue('reglages') },
     // #36 : rappel du Go du jour, dès que le rappel est configuré (clé publique VAPID).
-    ...(clePubliqueVapid() !== '' ? [{ cle: 'rappel', nom: t('profil.rappel'), visuel: icone('rappel'), onOuvrir: () => onVue('rappel'), etat: { texte: resumeRappel() } } satisfies EntreeSommaire] : []),
+    ...(rappelConfigure() ? [{ cle: 'rappel', nom: t('profil.rappel'), visuel: icone('rappel'), onOuvrir: () => onVue('rappel'), etat: { texte: resumeRappel() } } satisfies EntreeSommaire] : []),
     ...(proposerInstallation ? [{ cle: 'installer', nom: t('profil.installer'), visuel: icone('installer'), onOuvrir: () => onVue('installer') } satisfies EntreeSommaire] : []),
   ];
   const compte: EntreeSommaire[] = [

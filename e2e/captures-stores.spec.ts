@@ -43,10 +43,10 @@ const CHOISIS = (process.env.CAPTURES_STORES_FORMATS ?? 'iphone-6.9,play').split
  * avec, pour chacune, la preuve dans le code.
  */
 const CAPTURES = [
-  { id: '01-pomme', fr: 'Joue contre Pomme dès la première minute', en: 'Play Pomme in your very first minute' },
+  { id: '01-pomme', fr: 'Joue dès la première minute', en: 'Play in your very first minute' },
   { id: '02-coach', fr: 'Mochi t’aide pendant la partie', en: 'Mochi coaches you as you play' },
-  { id: '03-lecons', fr: '35 leçons à jouer, pas à lire', en: '35 lessons to play, not to read' },
-  { id: '04-problemes', fr: 'Plus de 200 problèmes, par thème', en: 'Over 200 puzzles, by theme' },
+  { id: '03-lecons', fr: 'Plus de 50 leçons à jouer, pas à lire', en: 'Over 50 lessons to play, not to read' },
+  { id: '04-problemes', fr: 'Plus de 250 problèmes, par thème', en: 'Over 250 puzzles, by theme' },
   { id: '05-revue', fr: 'La revue t’explique tes coups', en: 'A review that explains your moves' },
   { id: '06-ami', fr: 'Défie un ami par un lien', en: 'Challenge a friend with a link' },
 ] as const;
@@ -133,7 +133,7 @@ for (const langue of LANGUES) {
       await page.goto(adresse(langue));
       await page.getByRole('navigation').getByRole('button', { name: T[langue].problemes }).click();
       await ouvrirParTheme(page);
-      await expect(page.locator('.theme-carte')).toHaveCount(5);
+      await expect(page.locator('.theme-carte')).toHaveCount(6);
       // Les thèmes en haut de l'écran, sous la course de 3 minutes (le Go du jour, au-dessus, serait coupé).
       await page.evaluate(() => {
         scrollTo(0, 0);

@@ -9,7 +9,7 @@ import { useSupabase } from '../data/client';
 import { compteDe } from '../data/defi';
 import { usePseudo, useSession } from '../app/hooks';
 import {
-  activerRappel, activerTours, changerMoment, couperRappel, couperTours, doitProposerRappel, etatRappel, MOMENTS, noterRappel, supportCourant,
+  activerRappel, activerTours, changerMoment, couperRappel, couperTours, doitProposerRappel, etatRappel, MOMENTS, noterRappel, RAPPEL_NATIF, supportCourant,
   type MomentRappel, type Resultat,
 } from '../app/rappel';
 import { langue, t } from '../content/i18n/secondaires';
@@ -32,6 +32,9 @@ function ChoixMoment({ valeur, onChange, desactive, etiquette }: { valeur: Momen
   );
 }
 
+/** Permission refusée : le navigateur, ou les réglages du téléphone dans l'application (#770). */
+const texteBloque = () => t(RAPPEL_NATIF ? 'rappel.bloqueApp' : 'rappel.bloque');
+
 const messageDe = (r: Resultat): Etape => (r === 'ok' ? 'fait' : r === 'refuse_navigateur' ? 'bloque' : 'erreur');
 
 /**
@@ -50,7 +53,7 @@ export function ProposerRappel({ partieFinie, autreCarte }: { partieFinie: boole
   // La carte d'installation a été prévue sur cet écran : pas de rappel ici, même après sa fermeture (une proposition par écran).
   const [bloque, setBloque] = useState(autreCarte);
   if (autreCarte && !bloque) setBloque(true);
-  const voulue = doitProposerRappel({ compte: compte && !!supabase, support, etat, partieFinie, autreCarte: bloque });
+  const voulue = doitProposerRappel({ compte: RAPPEL_NATIF || (compte && !!supabase), support, etat, partieFinie, autreCarte: bloque });
   const [etape, setEtape] = useState<Etape | 'ferme'>('choix');
   const visible = useTour('rappel', voulue && etape !== 'ferme');
   const [moment, setMoment] = useState<MomentRappel>(etat.moment);
@@ -64,7 +67,7 @@ export function ProposerRappel({ partieFinie, autreCarte }: { partieFinie: boole
     track(EVENTS.rappelPropose, { moment: 'fin_partie' });
   }, [visible]);
 
-  if (!visible || !supabase) return null;
+  if (!visible) return null;
   const db = supabase;
 
   function nonMerci() {
@@ -108,7 +111,7 @@ export function ProposerRappel({ partieFinie, autreCarte }: { partieFinie: boole
         </>
       ) : (
         <p className="rappel-etat" role="status">
-          {fr(etape === 'fait' ? t('rappel.fait', { quand: t(`rappel.quand.${moment}`) }) : etape === 'bloque' ? t('rappel.bloque') : t('rappel.erreur'))}
+          {fr(etape === 'fait' ? t('rappel.fait', { quand: t(`rappel.quand.${moment}`) }) : etape === 'bloque' ? texteBloque() : t('rappel.erreur'))}
         </p>
       )}
     </aside>
@@ -124,9 +127,9 @@ export function ReglageRappel({ compte, onCompte, onInstaller }: { compte: boole
   const [support, setSupport] = useState(supportCourant);
   const [attente, setAttente] = useState(false);
   const [message, setMessage] = useState<Etape | null>(null);
-  const db = useSupabase();
+  const db = useSupabase() ?? null;
 
-  if (!compte || !db) {
+  if (!RAPPEL_NATIF && (!compte || !db)) {
     return (
       <div className="rappel-explication">
         <p>{fr(t('rappel.compte'))}</p>
@@ -145,7 +148,6 @@ export function ReglageRappel({ compte, onCompte, onInstaller }: { compte: boole
   if (support === 'non') return <div className="rappel-explication"><p>{fr(t('rappel.nonSupporte'))}</p></div>;
 
   async function basculer(actif: boolean) {
-    if (!db) return;
     setAttente(true);
     setMessage(null);
     if (actif) {
@@ -179,7 +181,7 @@ export function ReglageRappel({ compte, onCompte, onInstaller }: { compte: boole
   }
 
   async function choisir(m: MomentRappel) {
-    if (m === etat.moment || !db) return;
+    if (m === etat.moment) return;
     if (!etat.actif) { setEtat(noterRappel({ moment: m })); return; }
     setAttente(true);
     const r = await changerMoment(db, m, langue());
@@ -199,12 +201,12 @@ export function ReglageRappel({ compte, onCompte, onInstaller }: { compte: boole
           <ChoixMoment valeur={etat.moment} onChange={m => void choisir(m)} desactive={attente || support === 'bloque'} etiquette={t('rappel.moment')} />
         </div>
       </div>
-      {support !== 'bloque' && (
+      {support !== 'bloque' && !RAPPEL_NATIF && (
         <div className="lignes">
           <LigneInterrupteur libelle={t('rappel.tour.interrupteur')} aide={t('rappel.tour.aide')} actif={etat.tours} onChange={v => { if (!attente) void basculerTours(v); }} />
         </div>
       )}
-      {message && message !== 'fait' && <p className="rappel-etat" role="status">{fr(message === 'bloque' ? t('rappel.bloque') : t('rappel.erreur'))}</p>}
+      {message && message !== 'fait' && <p className="rappel-etat" role="status">{fr(message === 'bloque' ? texteBloque() : t('rappel.erreur'))}</p>}
     </div>
   );
 }
