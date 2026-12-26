@@ -110,7 +110,7 @@ jobs:
           xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Debug -sdk iphonesimulator
           -destination 'generic/platform=iOS Simulator' -derivedDataPath build-ios CODE_SIGNING_ALLOWED=NO -quiet build
       - name: Démarrer dans un simulateur
-        timeout-minutes: 15
+        timeout-minutes: 20
         run: |
           ID=$(xcrun simctl list devices available -j | node -e "
             const d = Object.values(JSON.parse(require('fs').readFileSync(0)).devices).flat().filter(x => /^iPhone \d+$/.test(x.name));
@@ -118,7 +118,8 @@ jobs:
           xcrun simctl boot "$ID" && xcrun simctl bootstatus "$ID" -b > /dev/null
           xcrun simctl install "$ID" build-ios/Build/Products/Debug-iphonesimulator/App.app
           xcrun simctl launch --console-pty "$ID" app.mochigo > ios.txt 2>&1 &
-          for i in $(seq 1 60); do
+          # Machine lente : le démarrage peut prendre 2 min, et KataGo a 150 s pour répondre. La boucle doit attendre son verdict.
+          for i in $(seq 1 100); do
             sleep 4
             [ "$i" = 3 ] && xcrun simctl io "$ID" screenshot ios.png
             grep -qE 'ESSAI-NATIF (OK|ECHEC)' ios.txt && break
