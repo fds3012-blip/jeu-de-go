@@ -103,6 +103,8 @@ export function LessonPlayer({ lesson: { id: leconId }, start, confirmTouch, pro
   const pause = useMemo(() => (step.kind === 'info' && step.demo && step.geste ? imageDuGeste(step.rows, step.demo, step.avant, step.geste) : -1), [step]);
   const [gesteFait, setGesteFait] = useState(false);
   const [rate, setRate] = useState<{ p: number; n: number } | null>(null);
+  /** #774 : première touche à côté du point vert ; la pierre fantôme s'efface, la croix et Mochi répondent. */
+  const [aCote, setACote] = useState(false);
   /** Point du geste réussi (#710) : un anneau de jade s'ouvre dessus, comme sur une bonne réponse. */
   const [gesteJuste, setGesteJuste] = useState<{ p: number; n: number } | null>(null);
   const aFaire = !!geste && !gesteFait;
@@ -155,7 +157,7 @@ export function LessonPlayer({ lesson: { id: leconId }, start, confirmTouch, pro
       setSerieAllumee(avancementDuJour(avant, serie, numeroDuJour(new Date())));
       if ((progress[lesson.id] ?? 0) < lesson.steps.length) gagnerXp('lecon'); // une seule fois par leçon
       setFini(true);
-    } else { setIdx(idx + 1); setAnswer(null); setFaux([]); setGesteFait(false); setRate(null); setGesteJuste(null); }
+    } else { setIdx(idx + 1); setAnswer(null); setFaux([]); setGesteFait(false); setRate(null); setGesteJuste(null); setACote(false); }
     window.scrollTo({ top: 0 });
   }
   function repondre(ok: boolean, extra: { p?: number; after?: Position; choice?: number }) {
@@ -210,6 +212,9 @@ export function LessonPlayer({ lesson: { id: leconId }, start, confirmTouch, pro
   // touche répond, sans pierre fantôme ni seconde touche (la pose d'une pierre, elle, se confirme comme en partie). Introduction
   // et leçons. Sur un grand plateau, les points sont petits : la seconde touche reste demandée.
   const toucheSeule = lignesVisibles(n, fen) <= LIGNES_CONFORT && (step.kind === 'touche' || (attente && !!geste && 'touche' in geste));
+  // #774 : le point à jouer est montré en vert (geste « pose », ou coup dont les points verts sont la réponse). Toucher ailleurs
+  // répond dès la première touche : sans cela, un débutant voyait une pierre pâle au mauvais endroit, sans un mot.
+  const montres = vert ?? (step.kind === 'move' && Array.isArray(step.accept) && step.libs?.join() === step.accept.join() ? step.accept.map(a => fromLabel(a, n)) : null);
   const cta = <button className={parcours ? 'cta cta-appel' : 'cta'} onClick={next}>{libelleCta}</button>;
   const marks: BoardMarks = img
     ? { libs: vert ?? [...img.libs, ...img.yeux], targets: img.atari, mistake: attente && rate ? rate.p : img.interdit, last: img.derniere ?? null, ...territoire(img.terr, reduit, n),
@@ -255,8 +260,9 @@ export function LessonPlayer({ lesson: { id: leconId }, start, confirmTouch, pro
       {/* Zone souple : le plateau prend la place qui reste entre la barre et Mochi (iPhone SE compris). */}
       <div className={`lecteur-plateau${img?.atari.length ? ' demo-atari' : ''}`} data-demo={images ? (attente ? 'geste' : demoFinie ? 'finie' : 'en-cours') : undefined}
         onClick={images && !demoFinie && temps < limite ? () => { if (Date.now() - gesteA.current > 400) setTemps(limite); } : undefined}>
-        <div className="plateau-cadre">
+        <div className="plateau-cadre" data-a-cote={aCote || undefined}>
           <Board lieu="lecon" size={n} fenetre={fen} board={board} interactive={attente || ((step.kind === 'move' || step.kind === 'touche') && !answer?.ok)} confirmTouch={confirmer && !toucheSeule}
+            onFantome={montres ? p => { const ailleurs = p >= 0 && !montres.includes(p); setACote(ailleurs); if (ailleurs) onPlay(p); } : undefined}
             toucher={step.kind === 'touche' || (attente && !!geste && 'touche' in geste)} stonesTappable={attente && !!geste && 'touche' in geste} onPlay={onPlay} marks={marks} />
           <Halos guide={halo} juste={answer?.ok && answer.p != null ? { p: answer.p, n: answer.n } : gesteJuste} reduit={reduit} size={n} fenetre={fen} />
         </div>
