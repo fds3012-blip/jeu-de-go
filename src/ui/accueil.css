@@ -314,7 +314,13 @@ html:has(.accord[open]) .scene { min-height: 120px; }
 /* Le goban à gauche, à la hauteur de l'écran ; le bloc d'action (bouton, modes, tuiles du jour) à droite, aligné sur le
    haut du goban. En portrait (téléphone, tablette), la colonne ne change pas : le goban y est déjà plus grand. */
 .app.app-home { max-width: var(--largeur-max); }
-@media (orientation: landscape) and (min-width: 600px) {
+/* Téléphone tourné (#774) : question et réponses tiennent au-dessus du bandeau, réponses côte à côte. */
+@media (orientation: landscape) and (max-height: 480px) {
+  .question-go > :first-child { display: none; }
+  .question-go p { margin: 0; }
+  .question-go-reponses { grid-template-columns: repeat(3, 1fr); max-width: 36rem; }
+}
+@media (orientation: landscape) and (min-width: 560px) {
   .app.app-home { max-width: var(--largeur-large); }
   /* Hauteur du goban : l'écran, moins l'en-tête (4.625rem : marge, marque, marge) et la barre du bas quand elle y est.
      Sa colonne n'est jamais plus large que lui : goban et panneau restent côte à côte, centrés. */

@@ -44,6 +44,8 @@
   container-type: size; display: flex; justify-content: center; align-items: flex-start; }
 .plateau-cadre { position: relative; width: min(100cqw, calc(100cqh - 6px)); max-width: 100%; }
 .plateau-cadre .board-wrap { width: 100%; }
+/* #774 : première touche à côté du point vert : la croix suffit, pas de pierre pâle qui invite à toucher encore. */
+.plateau-cadre[data-a-cote] [data-fantome] { display: none; }
 .lecteur-plateau[data-demo='en-cours'] { cursor: pointer; }
 
 /* Calque des halos, posé sur le bois (même viewBox que Board.tsx), sous aucun toucher. */
