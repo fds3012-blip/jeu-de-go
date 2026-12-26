@@ -1614,6 +1614,7 @@ export const en = {
   'rappel.attente': 'One moment…',
   'rappel.fait': 'Done: one reminder a day, {quand}. You can change it in your Profile.',
   'rappel.bloque': 'Your browser blocks notifications from this site. Allow them in its settings, then come back here.',
+  'rappel.bloqueApp': 'Your phone blocks notifications from Mochi Go. Allow them in its settings, then come back here.',
   'rappel.erreur': 'The reminder couldn’t be turned on. Try again later.',
   'rappel.interrupteur': 'A reminder every day',
   'rappel.aide': 'At most one notification a day, never at night. No reminder if you already played that day.',

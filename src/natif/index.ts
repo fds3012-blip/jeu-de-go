@@ -7,6 +7,7 @@ import { Directory, Filesystem } from '@capacitor/filesystem';
 import { Haptics, type ImpactStyle } from '@capacitor/haptics';
 import { Share } from '@capacitor/share';
 import { chocs } from './haptique';
+import { suivreRappels } from './rappels';
 
 function definir(nom: 'vibrate' | 'share' | 'canShare', valeur: unknown): void {
   Object.defineProperty(navigator, nom, { value: valeur, configurable: true, writable: true });
@@ -69,6 +70,7 @@ export function demarrerNatif(): void {
   definir('canShare', () => true);
   document.addEventListener('click', surLien, true);
   suivreTheme();
+  suivreRappels();
   if (Capacitor.getPlatform() === 'android') {
     // Le retour d'Android passe par l'historique, comme dans un navigateur : src/app/retourSysteme.ts fait le reste.
     void App.addListener('backButton', ({ canGoBack }) => { if (canGoBack) history.back(); else void App.exitApp(); });

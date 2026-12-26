@@ -6,6 +6,7 @@ on:
       - 'ios/**'
       - 'android/**'
       - 'src/natif/**'
+      - 'src/app/rappel*.ts'
       - 'outils/natif.ts'
       - 'outils/csp.ts'
       - 'scripts/essai-natif.mjs'
@@ -63,6 +64,7 @@ jobs:
             sleep 2
           done
           adb install android/app/build/outputs/apk/debug/app-debug.apk
+          adb shell pm grant app.mochigo android.permission.POST_NOTIFICATIONS
           adb logcat -c
           adb logcat > logcat.txt &
           timeout 60 adb shell am start -W -n app.mochigo/.MainActivity

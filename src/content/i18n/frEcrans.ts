@@ -25,6 +25,7 @@ export const frEcrans = {
   'rappel.attente': 'Un instant…',
   'rappel.fait': 'C’est noté : un rappel par jour, {quand}. Tu le changes dans le Profil.',
   'rappel.bloque': 'Ton navigateur bloque les notifications de ce site. Autorise-les dans ses réglages, puis reviens ici.',
+  'rappel.bloqueApp': 'Ton téléphone bloque les notifications de Mochi Go. Autorise-les dans ses réglages, puis reviens ici.',
   'rappel.erreur': 'Le rappel n’a pas pu s’allumer. Réessaie plus tard.',
   'rappel.interrupteur': 'Un rappel chaque jour',
   'rappel.aide': 'Une notification au plus par jour, jamais la nuit. Pas de rappel si tu as déjà joué ce jour-là.',

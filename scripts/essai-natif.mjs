@@ -28,6 +28,16 @@ function essai(adresses) {
     w.postMessage(demande);
   });
   const blocages = [];
+  // Rappel allumé avant le démarrage de l'app : elle doit poser ses 14 notifications (#770). La CI donne la permission à
+  // l'émulateur Android ; le simulateur iPhone ne le permet pas, on y vérifie seulement que le module répond.
+  localStorage.setItem('go.rappel.v1', JSON.stringify({ actif: true, moment: 'soir' }));
+  const rappels = async () => {
+    const n = window.Capacitor.Plugins.LocalNotifications;
+    const { display } = await n.checkPermissions();
+    if (display !== 'granted') return window.Capacitor.getPlatform() === 'ios' && `permission ${display}`;
+    const { notifications } = await n.getPending();
+    return notifications.length === 14 && `14 posés, « ${notifications[0].title} »`;
+  };
   document.addEventListener('securitypolicyviolation', e => blocages.push(`${e.effectiveDirective} ${e.blockedURI}`));
   setTimeout(async () => {
     try {
@@ -36,6 +46,7 @@ function essai(adresses) {
       await vrai('vibrations', typeof navigator.vibrate === 'function');
       await vrai('partage', navigator.canShare?.({ files: [] }));
       await vrai('contexte sûr', isSecureContext && !!crypto.subtle);
+      await vrai('rappels', await rappels());
       await travailleur('moteur simple', adresses.simple, { id: 1, kind: 'ping' }, r => r.id === 1 && 'répond');
       await travailleur('KataGo', adresses.katago, { id: 1, type: 'init', urls: [new URL(adresses.reseau, location.href).href] },
         r => r.type === 'ready' && `${r.backend}, ${Math.round(r.ms)} ms`);
